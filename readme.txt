@@ -26,6 +26,10 @@ A plain markdown file served at `yourdomain.com/llms.txt` that helps AI crawlers
 * **Live Preview** — See your llms.txt rendered in real-time as you edit
 * **AI Priority Scoring** — Mark sections as High, Medium, or Low priority
 * **Sitemap Import** — One-click import of URLs from your sitemap.xml
+* **Auto Generate** — Populate sections automatically from post types, taxonomies, archives, and author pages
+* **Exclude Items** — Search posts by title and exclude specific items; selected items shown as removable tag chips
+* **Append / Replace** — Merge generated content into existing sections or start fresh
+* **Duplicate Prevention** — Sections with matching titles are merged; duplicate URLs are skipped globally
 * **Auto Endpoint** — Serves `/llms.txt` automatically via WordPress rewrite rules
 * **Zero External APIs** — All data stays in your WordPress database
 * **Cache Built-in** — Generated output is cached for fast delivery
@@ -80,6 +84,10 @@ All section data is stored in WordPress options (`wp_options`). No external data
 * Built-in output caching
 * Reset all sections
 * Privacy-first: zero external API calls
+* Auto Generate from post types, taxonomies, date archives, and author pages
+* Search-driven exclusion picker with removable tag chips
+* Append / Replace generation mode with smart duplicate prevention
+* PHP-side exclusion filtering (WordPress coding standards compliant)
 
 == Upgrade Notice ==
 

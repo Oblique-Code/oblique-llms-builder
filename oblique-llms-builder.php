@@ -23,6 +23,7 @@ define( 'OBLIQUE_LLMS_BASENAME', plugin_basename( __FILE__ ) );
 require_once OBLIQUE_LLMS_PATH . 'includes/class-oblique-llms-endpoint.php';
 require_once OBLIQUE_LLMS_PATH . 'includes/class-oblique-llms-generator.php';
 require_once OBLIQUE_LLMS_PATH . 'includes/class-oblique-llms-importer.php';
+require_once OBLIQUE_LLMS_PATH . 'includes/class-oblique-llms-autogen.php';
 require_once OBLIQUE_LLMS_PATH . 'includes/class-oblique-llms-admin.php';
 require_once OBLIQUE_LLMS_PATH . 'includes/class-oblique-llms-sanitizer.php';
 

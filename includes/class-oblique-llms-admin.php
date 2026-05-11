@@ -25,6 +25,9 @@ class Oblique_Llms_Admin {
 		add_action( 'wp_ajax_oblique_llms_save_sections', array( __CLASS__, 'oblique_ajax_save' ) );
 		add_action( 'wp_ajax_oblique_llms_import_sitemap', array( __CLASS__, 'oblique_ajax_import' ) );
 		add_action( 'wp_ajax_oblique_llms_reset_sections', array( __CLASS__, 'oblique_ajax_reset' ) );
+		add_action( 'wp_ajax_oblique_llms_autogen_options', array( __CLASS__, 'oblique_ajax_autogen_options' ) );
+		add_action( 'wp_ajax_oblique_llms_autogen_posts', array( __CLASS__, 'oblique_ajax_autogen_posts' ) );
+		add_action( 'wp_ajax_oblique_llms_autogen_generate', array( __CLASS__, 'oblique_ajax_autogen_generate' ) );
 	}
 
 	/**
@@ -82,10 +85,30 @@ class Oblique_Llms_Admin {
 				'site_desc'  => get_option( 'oblique_llms_site_desc', get_bloginfo( 'description' ) ),
 				'llms_url'   => home_url( '/llms.txt' ),
 				'i18n'       => array(
-					'confirmReset' => __( 'Reset all sections? This cannot be undone.', 'oblique-llms-builder' ),
-					'saved'        => __( 'Saved', 'oblique-llms-builder' ),
-					'saving'       => __( 'Saving…', 'oblique-llms-builder' ),
-					'importing'    => __( 'Importing…', 'oblique-llms-builder' ),
+					'confirmReset'     => __( 'Reset all sections? This cannot be undone.', 'oblique-llms-builder' ),
+					'saved'            => __( 'Saved', 'oblique-llms-builder' ),
+					'saving'           => __( 'Saving…', 'oblique-llms-builder' ),
+					'importing'        => __( 'Importing…', 'oblique-llms-builder' ),
+					'generating'       => __( 'Generating…', 'oblique-llms-builder' ),
+					'generated'        => __( 'Generated!', 'oblique-llms-builder' ),
+					'loadingOptions'   => __( 'Loading options…', 'oblique-llms-builder' ),
+					'loadingPosts'     => __( 'Loading posts…', 'oblique-llms-builder' ),
+					'noPosts'          => __( 'No published posts found.', 'oblique-llms-builder' ),
+					'selectPostType'   => __( 'Select a post type to see its posts', 'oblique-llms-builder' ),
+					'postsLabel'       => __( 'posts', 'oblique-llms-builder' ),
+					'termsLabel'       => __( 'terms', 'oblique-llms-builder' ),
+					'autoGenTitle'     => __( 'Auto Generate llms.txt', 'oblique-llms-builder' ),
+					'postTypes'        => __( 'Post Types', 'oblique-llms-builder' ),
+					'taxonomies'       => __( 'Taxonomies', 'oblique-llms-builder' ),
+					'archives'         => __( 'Include Archives', 'oblique-llms-builder' ),
+					'authorPages'      => __( 'Include Author Pages', 'oblique-llms-builder' ),
+					'excludeItems'     => __( 'Exclude Items', 'oblique-llms-builder' ),
+					'searchPosts'      => __( 'Search posts…', 'oblique-llms-builder' ),
+					'appendSections'   => __( 'Append to existing sections', 'oblique-llms-builder' ),
+					'replaceSections'  => __( 'Replace all existing sections', 'oblique-llms-builder' ),
+					'generate'         => __( 'Generate', 'oblique-llms-builder' ),
+					'cancel'           => __( 'Cancel', 'oblique-llms-builder' ),
+					'selectAtLeastOne' => __( 'Please select at least one content type.', 'oblique-llms-builder' ),
 				),
 			)
 		);
@@ -252,6 +275,102 @@ class Oblique_Llms_Admin {
 		delete_option( 'oblique_llms_cache' );
 
 		wp_send_json_success( __( 'Reset complete.', 'oblique-llms-builder' ) );
+	}
+
+	/**
+	 * AJAX: Get auto-generate options (post types, taxonomies, authors).
+	 *
+	 * @return void
+	 */
+	public static function oblique_ajax_autogen_options() {
+		check_ajax_referer( 'oblique_llms_nonce', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( __( 'Unauthorized.', 'oblique-llms-builder' ) );
+		}
+
+		$oblique_autogen = new Oblique_Llms_Autogen();
+
+		wp_send_json_success(
+			array(
+				'post_types'  => $oblique_autogen->oblique_get_post_types(),
+				'taxonomies'  => $oblique_autogen->oblique_get_taxonomies(),
+				'authors'     => $oblique_autogen->oblique_get_authors(),
+			)
+		);
+	}
+
+	/**
+	 * AJAX: Get posts for a given post type (exclusion picker).
+	 *
+	 * @return void
+	 */
+	public static function oblique_ajax_autogen_posts() {
+		check_ajax_referer( 'oblique_llms_nonce', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( __( 'Unauthorized.', 'oblique-llms-builder' ) );
+		}
+
+		$oblique_post_type = isset( $_POST['post_type'] ) ? sanitize_key( wp_unslash( $_POST['post_type'] ) ) : '';
+
+		if ( empty( $oblique_post_type ) ) {
+			wp_send_json_error( __( 'Post type is required.', 'oblique-llms-builder' ) );
+		}
+
+		$oblique_autogen = new Oblique_Llms_Autogen();
+		$oblique_posts   = $oblique_autogen->oblique_get_posts_for_type( $oblique_post_type );
+
+		wp_send_json_success( $oblique_posts );
+	}
+
+	/**
+	 * AJAX: Run auto-generation and return sections.
+	 *
+	 * @return void
+	 */
+	public static function oblique_ajax_autogen_generate() {
+		check_ajax_referer( 'oblique_llms_nonce', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( __( 'Unauthorized.', 'oblique-llms-builder' ) );
+		}
+
+		$oblique_config = array(
+			'post_types'       => isset( $_POST['post_types'] ) && is_array( $_POST['post_types'] )
+				? array_map( 'sanitize_key', wp_unslash( $_POST['post_types'] ) ) : array(),
+			'taxonomies'       => isset( $_POST['taxonomies'] ) && is_array( $_POST['taxonomies'] )
+				? array_map( 'sanitize_key', wp_unslash( $_POST['taxonomies'] ) ) : array(),
+			'include_archives' => ! empty( $_POST['include_archives'] ),
+			'include_authors'  => ! empty( $_POST['include_authors'] ),
+			'excluded_posts'   => isset( $_POST['excluded_posts'] ) && is_array( $_POST['excluded_posts'] )
+				? array_map( 'absint', wp_unslash( $_POST['excluded_posts'] ) ) : array(),
+		);
+
+		// If they didn't check any post types, but they did exclude some posts, automatically include those post types.
+		if ( empty( $oblique_config['post_types'] ) && ! empty( $oblique_config['excluded_posts'] ) ) {
+			foreach ( $oblique_config['excluded_posts'] as $oblique_pid ) {
+				$oblique_pt = get_post_type( $oblique_pid );
+				if ( $oblique_pt && ! in_array( $oblique_pt, $oblique_config['post_types'], true ) ) {
+					$oblique_config['post_types'][] = $oblique_pt;
+				}
+			}
+		}
+
+		// Must select at least one content type.
+		if ( empty( $oblique_config['post_types'] ) && empty( $oblique_config['taxonomies'] )
+			&& ! $oblique_config['include_archives'] && ! $oblique_config['include_authors'] ) {
+			wp_send_json_error( __( 'Please select at least one content type.', 'oblique-llms-builder' ) );
+		}
+
+		$oblique_autogen  = new Oblique_Llms_Autogen();
+		$oblique_sections = $oblique_autogen->oblique_generate( $oblique_config );
+
+		if ( empty( $oblique_sections ) ) {
+			wp_send_json_error( __( 'No content found matching your selection.', 'oblique-llms-builder' ) );
+		}
+
+		wp_send_json_success( $oblique_sections );
 	}
 }
 
