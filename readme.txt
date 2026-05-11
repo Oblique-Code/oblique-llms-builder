@@ -1,5 +1,5 @@
 === Oblique LLMs Builder ===
-Contributors: obliquecode, nurulanam
+Contributors: nurulanam
 Tags: llms, ai, builder, llms-txt, seo
 Requires at least: 5.8
 Tested up to: 6.9
