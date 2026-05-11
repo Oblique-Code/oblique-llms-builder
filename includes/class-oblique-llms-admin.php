@@ -60,7 +60,7 @@ class Oblique_Llms_Admin {
 
 		wp_enqueue_script(
 			'oblique-llms-sortable',
-			OBLIQUE_LLMS_URL . 'assets/sortable.min.js',
+			OBLIQUE_LLMS_URL . 'assets/js/sortable.min.js',
 			array(),
 			'1.15.0',
 			true
@@ -68,7 +68,7 @@ class Oblique_Llms_Admin {
 
 		wp_enqueue_script(
 			'oblique-llms-admin',
-			OBLIQUE_LLMS_URL . 'assets/oblique-llms-admin.js',
+			OBLIQUE_LLMS_URL . 'assets/js/oblique-llms-admin.js',
 			array( 'oblique-llms-sortable', 'jquery' ),
 			OBLIQUE_LLMS_VERSION,
 			true
@@ -115,7 +115,7 @@ class Oblique_Llms_Admin {
 
 		wp_enqueue_style(
 			'oblique-llms-admin',
-			OBLIQUE_LLMS_URL . 'assets/oblique-llms-admin.css',
+			OBLIQUE_LLMS_URL . 'assets/css/oblique-llms-admin.css',
 			array(),
 			OBLIQUE_LLMS_VERSION
 		);

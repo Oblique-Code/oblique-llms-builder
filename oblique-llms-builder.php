@@ -11,6 +11,7 @@
  * Text Domain: oblique-llms-builder
  * Requires at least: 5.8
  * Requires PHP: 7.4
+ * Domain Path: /languages
  */
 
 defined( 'ABSPATH' ) || exit;
