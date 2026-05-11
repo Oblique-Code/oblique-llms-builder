@@ -69,7 +69,7 @@ All section data is stored in WordPress options (`wp_options`). No external data
 == Screenshots ==
 
 1. Builder — Drag-and-drop sections with live preview
-2. Preview — Real-time markdown rendering
+2. Auto Generate — Generate sections automatically
 3. llms.txt — The generated file served at your domain
 
 == Changelog ==
@@ -93,9 +93,3 @@ All section data is stored in WordPress options (`wp_options`). No external data
 
 = 1.0.0 =
 Initial release.
-
-== License ==
-
-Copyright (C) 2026 Oblique Code
-
-This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version.
