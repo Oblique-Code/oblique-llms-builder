@@ -1,0 +1,23 @@
+{
+	"name": "oblique-code/oblique-llms-builder",
+	"description": "Oblique LLMs.txt Builder (WordPress plugin). Development tooling only.",
+	"type": "wordpress-plugin",
+	"license": "GPL-2.0-or-later",
+	"minimum-stability": "dev",
+	"prefer-stable": true,
+	"require-dev": {
+		"wp-coding-standards/wpcs": "^3.1",
+		"phpcompatibility/phpcompatibility-wp": "^3.0@dev"
+	},
+	"config": {
+		"allow-plugins": {
+			"dealerdirect/phpcodesniffer-composer-installer": true
+		}
+	},
+	"scripts": {
+		"lint": "phpcs",
+		"lint:fix": "phpcbf",
+		"make-pot": "wp i18n make-pot . languages/oblique-llms-builder.pot --slug=oblique-llms-builder --domain=oblique-llms-builder --exclude=.wordpress-org,vendor,node_modules,build,assets/js/sortable.min.js",
+		"build": "bash bin/build-zip.sh"
+	}
+}

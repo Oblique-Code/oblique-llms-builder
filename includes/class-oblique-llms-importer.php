@@ -34,12 +34,13 @@ class Oblique_Llms_Importer {
 			$oblique_sitemap_url = home_url( '/sitemap.xml' );
 		}
 
-		// Fetch with strict timeout and size limit.
-		$oblique_response = wp_remote_get(
+		// wp_safe_remote_get() rejects private/reserved hosts (SSRF) and unsafe ports.
+		$oblique_response = wp_safe_remote_get(
 			$oblique_sitemap_url,
 			array(
-				'timeout'   => 15,
-				'sslverify' => true,
+				'timeout'             => 15,
+				'redirection'         => 2,
+				'limit_response_size' => self::OBLIQUE_MAX_BODY_SIZE + 1,
 			)
 		);
 
@@ -77,18 +78,13 @@ class Oblique_Llms_Importer {
 			return array( 'error' => __( 'Sitemap is too large (max 2 MB). Use a sub-sitemap URL instead.', 'oblique-llms-builder' ) );
 		}
 
-		// Disable external entity loading (XXE protection).
-		$oblique_use_errors   = libxml_use_internal_errors( true );
-		$oblique_disable_ents = libxml_disable_entity_loader( true ); // phpcs:ignore PHPCompatibility.FunctionUse.RemovedFunctions.libxml_disable_entity_loaderDeprecated -- PHP 7.4 compat.
-		$oblique_xml          = simplexml_load_string( $oblique_body, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOCDATA );
-		libxml_disable_entity_loader( $oblique_disable_ents ); // phpcs:ignore PHPCompatibility.FunctionUse.RemovedFunctions.libxml_disable_entity_loaderDeprecated
-		libxml_use_internal_errors( $oblique_use_errors );
+		$oblique_xml = $this->oblique_parse_xml( $oblique_body );
 
 		if ( ! $oblique_xml ) {
 			return array( 'error' => __( 'Could not parse sitemap XML. Verify the URL returns valid XML.', 'oblique-llms-builder' ) );
 		}
 
-		$oblique_urls     = array();
+		$oblique_urls      = array();
 		$oblique_site_host = wp_parse_url( home_url(), PHP_URL_HOST );
 
 		// Standard sitemap.
@@ -114,11 +110,12 @@ class Oblique_Llms_Importer {
 
 			// Validate child sitemap is on the same domain.
 			if ( $this->oblique_is_same_domain( $oblique_child_url, $oblique_site_host ) ) {
-				$oblique_child_response = wp_remote_get(
+				$oblique_child_response = wp_safe_remote_get(
 					$oblique_child_url,
 					array(
-						'timeout'   => 15,
-						'sslverify' => true,
+						'timeout'             => 15,
+						'redirection'         => 2,
+						'limit_response_size' => self::OBLIQUE_MAX_BODY_SIZE + 1,
 					)
 				);
 
@@ -126,9 +123,7 @@ class Oblique_Llms_Importer {
 					$oblique_child_body = wp_remote_retrieve_body( $oblique_child_response );
 
 					if ( strlen( $oblique_child_body ) <= self::OBLIQUE_MAX_BODY_SIZE ) {
-						$oblique_use_errors2 = libxml_use_internal_errors( true );
-						$oblique_child_xml   = simplexml_load_string( $oblique_child_body, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOCDATA );
-						libxml_use_internal_errors( $oblique_use_errors2 );
+						$oblique_child_xml = $this->oblique_parse_xml( $oblique_child_body );
 
 						if ( $oblique_child_xml ) {
 							foreach ( $oblique_child_xml->url as $oblique_entry ) {
@@ -156,6 +151,30 @@ class Oblique_Llms_Importer {
 		}
 
 		return array_slice( $oblique_urls, 0, 50 );
+	}
+
+	/**
+	 * Parse sitemap XML safely.
+	 *
+	 * External entities are never substituted (no LIBXML_NOENT) and network
+	 * access is disabled (LIBXML_NONET), which prevents XXE on every supported
+	 * PHP/libxml version without the deprecated libxml_disable_entity_loader().
+	 * DOCTYPEs are rejected outright: sitemaps never need one.
+	 *
+	 * @param string $oblique_body Raw XML.
+	 * @return SimpleXMLElement|false Parsed document, or false on failure.
+	 */
+	private function oblique_parse_xml( $oblique_body ) {
+		if ( false !== stripos( $oblique_body, '<!DOCTYPE' ) ) {
+			return false;
+		}
+
+		$oblique_use_errors = libxml_use_internal_errors( true );
+		$oblique_xml        = simplexml_load_string( $oblique_body, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOCDATA );
+		libxml_clear_errors();
+		libxml_use_internal_errors( $oblique_use_errors );
+
+		return $oblique_xml;
 	}
 
 	/**
