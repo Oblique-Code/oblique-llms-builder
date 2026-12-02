@@ -37,8 +37,8 @@ class Oblique_Llms_Admin {
 	 */
 	public static function oblique_add_menu() {
 		add_menu_page(
-			__( 'LLMs Builder', 'oblique-llms-builder' ),
-			__( 'LLMs Builder', 'oblique-llms-builder' ),
+			__( 'LLMs.txt Builder', 'oblique-llms-builder' ),
+			__( 'LLMs.txt', 'oblique-llms-builder' ),
 			'manage_options',
 			'oblique-llms-builder',
 			array( __CLASS__, 'oblique_render_page' ),
@@ -69,7 +69,7 @@ class Oblique_Llms_Admin {
 		wp_enqueue_script(
 			'oblique-llms-admin',
 			OBLIQUE_LLMS_URL . 'assets/js/oblique-llms-admin.js',
-			array( 'oblique-llms-sortable', 'jquery' ),
+			array( 'oblique-llms-sortable', 'jquery', 'wp-i18n' ),
 			OBLIQUE_LLMS_VERSION,
 			true
 		);
@@ -83,35 +83,12 @@ class Oblique_Llms_Admin {
 				'sections'   => json_decode( get_option( 'oblique_llms_sections', '[]' ), true ),
 				'site_title' => get_option( 'oblique_llms_site_title', get_bloginfo( 'name' ) ),
 				'site_desc'  => get_option( 'oblique_llms_site_desc', get_bloginfo( 'description' ) ),
-				'llms_url'   => home_url( '/llms.txt' ),
-				'i18n'       => array(
-					'confirmReset'     => __( 'Reset all sections? This cannot be undone.', 'oblique-llms-builder' ),
-					'saved'            => __( 'Saved', 'oblique-llms-builder' ),
-					'saving'           => __( 'Saving…', 'oblique-llms-builder' ),
-					'importing'        => __( 'Importing…', 'oblique-llms-builder' ),
-					'generating'       => __( 'Generating…', 'oblique-llms-builder' ),
-					'generated'        => __( 'Generated!', 'oblique-llms-builder' ),
-					'loadingOptions'   => __( 'Loading options…', 'oblique-llms-builder' ),
-					'loadingPosts'     => __( 'Loading posts…', 'oblique-llms-builder' ),
-					'noPosts'          => __( 'No published posts found.', 'oblique-llms-builder' ),
-					'selectPostType'   => __( 'Select a post type to see its posts', 'oblique-llms-builder' ),
-					'postsLabel'       => __( 'posts', 'oblique-llms-builder' ),
-					'termsLabel'       => __( 'terms', 'oblique-llms-builder' ),
-					'autoGenTitle'     => __( 'Auto Generate llms.txt', 'oblique-llms-builder' ),
-					'postTypes'        => __( 'Post Types', 'oblique-llms-builder' ),
-					'taxonomies'       => __( 'Taxonomies', 'oblique-llms-builder' ),
-					'archives'         => __( 'Include Archives', 'oblique-llms-builder' ),
-					'authorPages'      => __( 'Include Author Pages', 'oblique-llms-builder' ),
-					'excludeItems'     => __( 'Exclude Items', 'oblique-llms-builder' ),
-					'searchPosts'      => __( 'Search posts…', 'oblique-llms-builder' ),
-					'appendSections'   => __( 'Append to existing sections', 'oblique-llms-builder' ),
-					'replaceSections'  => __( 'Replace all existing sections', 'oblique-llms-builder' ),
-					'generate'         => __( 'Generate', 'oblique-llms-builder' ),
-					'cancel'           => __( 'Cancel', 'oblique-llms-builder' ),
-					'selectAtLeastOne' => __( 'Please select at least one content type.', 'oblique-llms-builder' ),
-				),
+				'llms_url'   => Oblique_Llms_Endpoint::oblique_url(),
 			)
 		);
+
+		// Translations for strings in the script (translate.wordpress.org ships them as JSON).
+		wp_set_script_translations( 'oblique-llms-admin', 'oblique-llms-builder', OBLIQUE_LLMS_PATH . 'languages' );
 
 		wp_enqueue_style(
 			'oblique-llms-admin',
@@ -142,8 +119,12 @@ class Oblique_Llms_Admin {
 			wp_send_json_error( __( 'Unauthorized.', 'oblique-llms-builder' ) );
 		}
 
-		$oblique_raw_json = isset( $_POST['sections'] ) ? sanitize_text_field( wp_unslash( $_POST['sections'] ) ) : '[]';
-		$oblique_raw_sections = json_decode( $oblique_raw_json, true );
+		// The JSON is decoded, then every field is sanitized individually in
+		// Oblique_Llms_Sanitizer (sanitize_text_field() on the raw JSON would strip
+		// percent-encoded characters from URLs).
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$oblique_raw_json     = isset( $_POST['sections'] ) ? wp_unslash( $_POST['sections'] ) : '[]';
+		$oblique_raw_sections = is_string( $oblique_raw_json ) ? json_decode( $oblique_raw_json, true ) : array();
 
 		if ( ! is_array( $oblique_raw_sections ) ) {
 			$oblique_raw_sections = array();
@@ -156,6 +137,7 @@ class Oblique_Llms_Admin {
 			'oblique_llms_site_title',
 			sanitize_text_field( isset( $_POST['site_title'] ) ? wp_unslash( $_POST['site_title'] ) : '' )
 		);
+		update_option( 'oblique_llms_full_enabled', ! empty( $_POST['full_enabled'] ) && '1' === $_POST['full_enabled'] ? '1' : '0', false );
 		update_option(
 			'oblique_llms_site_desc',
 			sanitize_textarea_field( isset( $_POST['site_desc'] ) ? wp_unslash( $_POST['site_desc'] ) : '' )
@@ -212,13 +194,8 @@ class Oblique_Llms_Admin {
 			);
 		}
 
-		// 3. SSRF protection — block internal/private IP addresses.
-		$oblique_resolved_ip = gethostbyname( $oblique_sitemap_host );
-		if ( self::oblique_is_private_ip( $oblique_resolved_ip ) ) {
-			wp_send_json_error( __( 'URL resolves to an internal IP address. Import blocked for security.', 'oblique-llms-builder' ) );
-		}
-
-		// 4. File extension check — only .xml allowed.
+		// 3. File extension check — only .xml allowed. Private/reserved hosts are
+		// rejected by wp_safe_remote_get() in the importer.
 		$oblique_path = wp_parse_url( $oblique_sitemap_url, PHP_URL_PATH );
 		if ( ! empty( $oblique_path ) && ! preg_match( '/\.xml$/i', $oblique_path ) ) {
 			wp_send_json_error( __( 'Invalid sitemap URL. Only .xml files are accepted.', 'oblique-llms-builder' ) );
@@ -233,30 +210,6 @@ class Oblique_Llms_Admin {
 		}
 
 		wp_send_json_success( $oblique_urls );
-	}
-
-	/**
-	 * Check if an IP address is private/internal (SSRF protection).
-	 *
-	 * @param string $oblique_ip IP address to check.
-	 * @return bool True if the IP is private/reserved.
-	 */
-	private static function oblique_is_private_ip( $oblique_ip ) {
-		// If gethostbyname returns the hostname itself, DNS resolution failed.
-		if ( ! filter_var( $oblique_ip, FILTER_VALIDATE_IP ) ) {
-			return true;
-		}
-
-		$oblique_private_ranges = array(
-			FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE,
-		);
-
-		// Returns false if the IP is private or reserved — meaning it IS private.
-		if ( ! filter_var( $oblique_ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) ) {
-			return true;
-		}
-
-		return false;
 	}
 
 	/**
@@ -293,9 +246,9 @@ class Oblique_Llms_Admin {
 
 		wp_send_json_success(
 			array(
-				'post_types'  => $oblique_autogen->oblique_get_post_types(),
-				'taxonomies'  => $oblique_autogen->oblique_get_taxonomies(),
-				'authors'     => $oblique_autogen->oblique_get_authors(),
+				'post_types' => $oblique_autogen->oblique_get_post_types(),
+				'taxonomies' => $oblique_autogen->oblique_get_taxonomies(),
+				'authors'    => $oblique_autogen->oblique_get_authors(),
 			)
 		);
 	}

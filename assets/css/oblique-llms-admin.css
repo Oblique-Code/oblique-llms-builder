@@ -1,4 +1,4 @@
-/* Oblique LLMs Builder — Admin Styles */
+/* Oblique LLMs.txt Builder — Admin Styles */
 
 /* ── Layout ── */
 
@@ -616,6 +616,7 @@
 	font-size: 13px;
 	font-weight: 600;
 	color: #333;
+	white-space: nowrap;
 	display: flex;
 	align-items: center;
 	gap: 6px;

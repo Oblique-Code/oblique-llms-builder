@@ -23,6 +23,54 @@ class Oblique_Llms_Autogen {
 	const OBLIQUE_POSTS_PER_TYPE = 200;
 
 	/**
+	 * Whether a post must stay out of llms.txt and llms-full.txt.
+	 *
+	 * Excluded: anything not published, password-protected posts, and posts
+	 * marked noindex in Yoast SEO, Rank Math, SEOPress, The SEO Framework or
+	 * All in One SEO. Content hidden from search engines is not advertised to AI.
+	 *
+	 * @param WP_Post|int $oblique_post Post object or ID.
+	 * @return bool True when the post must be left out.
+	 */
+	public static function oblique_is_excluded_post( $oblique_post ) {
+		$oblique_post = get_post( $oblique_post );
+		if ( ! $oblique_post || 'publish' !== $oblique_post->post_status || post_password_required( $oblique_post ) || '' !== $oblique_post->post_password ) {
+			return true;
+		}
+
+		$oblique_id        = $oblique_post->ID;
+		$oblique_rank_math = get_post_meta( $oblique_id, 'rank_math_robots', true );
+		$oblique_noindex   = '1' === get_post_meta( $oblique_id, '_yoast_wpseo_meta-robots-noindex', true )
+			|| ( is_array( $oblique_rank_math ) && in_array( 'noindex', $oblique_rank_math, true ) )
+			|| 'yes' === get_post_meta( $oblique_id, '_seopress_robots_index', true )
+			|| '1' === get_post_meta( $oblique_id, '_genesis_noindex', true )
+			|| self::oblique_aioseo_noindex( $oblique_post );
+
+		/**
+		 * Filters whether a post is left out of llms.txt and llms-full.txt.
+		 *
+		 * @param bool    $oblique_noindex Whether the post is excluded (noindex).
+		 * @param WP_Post $oblique_post    The post.
+		 */
+		return (bool) apply_filters( 'oblique_llms_exclude_post', $oblique_noindex, $oblique_post );
+	}
+
+	/**
+	 * All in One SEO (v4+) keeps robots settings in its own table; read them
+	 * through its API when it is active.
+	 *
+	 * @param WP_Post $oblique_post The post.
+	 * @return bool
+	 */
+	private static function oblique_aioseo_noindex( $oblique_post ) {
+		if ( ! function_exists( 'aioseo' ) || ! class_exists( '\\AIOSEO\\Plugin\\Common\\Models\\Post' ) ) {
+			return false;
+		}
+		$oblique_meta = \AIOSEO\Plugin\Common\Models\Post::getPost( $oblique_post->ID );
+		return is_object( $oblique_meta ) && ! empty( $oblique_meta->robots_noindex ) && empty( $oblique_meta->robots_default );
+	}
+
+	/**
 	 * Get all public post types with labels.
 	 *
 	 * @return array Array of post types [ { slug, label, count } ].
@@ -84,9 +132,11 @@ class Oblique_Llms_Autogen {
 	public function oblique_get_authors() {
 		$oblique_users  = get_users(
 			array(
-				'has_published_posts' => true,
-				'orderby'            => 'display_name',
-				'order'              => 'ASC',
+				// Author archive pages list blog posts only, so authors with only
+				// pages (or other post types) would link to an empty page.
+				'has_published_posts' => array( 'post' ),
+				'orderby'             => 'display_name',
+				'order'               => 'ASC',
 			)
 		);
 		$oblique_result = array();
@@ -150,9 +200,9 @@ class Oblique_Llms_Autogen {
 	 */
 	public function oblique_generate( $oblique_config ) {
 
-		$oblique_post_types     = isset( $oblique_config['post_types'] ) && is_array( $oblique_config['post_types'] )
+		$oblique_post_types       = isset( $oblique_config['post_types'] ) && is_array( $oblique_config['post_types'] )
 			? $oblique_config['post_types'] : array();
-		$oblique_taxonomies     = isset( $oblique_config['taxonomies'] ) && is_array( $oblique_config['taxonomies'] )
+		$oblique_taxonomies       = isset( $oblique_config['taxonomies'] ) && is_array( $oblique_config['taxonomies'] )
 			? $oblique_config['taxonomies'] : array();
 		$oblique_include_archives = ! empty( $oblique_config['include_archives'] );
 		$oblique_include_authors  = ! empty( $oblique_config['include_authors'] );
@@ -181,7 +231,7 @@ class Oblique_Llms_Autogen {
 
 		// Generate archives section.
 		if ( $oblique_include_archives ) {
-			$oblique_section = $this->oblique_build_archives_section( $oblique_post_types );
+			$oblique_section = $this->oblique_build_archives_section();
 			if ( $oblique_section ) {
 				$oblique_sections[] = $oblique_section;
 			}
@@ -218,6 +268,7 @@ class Oblique_Llms_Autogen {
 			'posts_per_page' => self::OBLIQUE_POSTS_PER_TYPE,
 			'orderby'        => 'date',
 			'order'          => 'DESC',
+			'has_password'   => false,
 			'no_found_rows'  => true,
 		);
 
@@ -230,6 +281,11 @@ class Oblique_Llms_Autogen {
 		foreach ( $oblique_query->posts as $oblique_post ) {
 			// Skip excluded posts via PHP-side filter (avoids slow post__not_in query).
 			if ( ! empty( $oblique_excluded_ids ) && in_array( (int) $oblique_post->ID, $oblique_excluded_ids, true ) ) {
+				continue;
+			}
+
+			// Password-protected and noindex content never goes into llms.txt.
+			if ( self::oblique_is_excluded_post( $oblique_post ) ) {
 				continue;
 			}
 
@@ -286,7 +342,7 @@ class Oblique_Llms_Autogen {
 				'id'      => 'item_term_' . $oblique_term->term_id,
 				'url'     => get_term_link( $oblique_term ),
 				'label'   => $oblique_term->name,
-				'summary' => $oblique_term->description ? wp_trim_words( $oblique_term->description, 15 ) : '',
+				'summary' => $oblique_term->description ? wp_trim_words( $oblique_term->description, 15, '…' ) : '',
 			);
 		}
 
@@ -305,22 +361,23 @@ class Oblique_Llms_Autogen {
 	/**
 	 * Build a section for date-based archives.
 	 *
-	 * @param array $oblique_post_types Selected post types.
 	 * @return array|null Section array or null if empty.
 	 */
-	private function oblique_build_archives_section( $oblique_post_types = array() ) {
+	private function oblique_build_archives_section() {
 
-		$oblique_type = ! empty( $oblique_post_types ) ? $oblique_post_types[0] : 'post';
+		// Monthly date archives exist for blog posts; other post types (pages,
+		// most custom types) have none, so always build them from 'post'.
+		$oblique_type = 'post';
 
 		$oblique_archives = wp_get_archives(
 			array(
-				'type'            => 'monthly',
-				'limit'           => 24,
-				'format'          => 'custom',
-				'echo'            => false,
-				'post_type'       => $oblique_type,
-				'before'          => '',
-				'after'           => '|',
+				'type'      => 'monthly',
+				'limit'     => 24,
+				'format'    => 'custom',
+				'echo'      => false,
+				'post_type' => $oblique_type,
+				'before'    => '',
+				'after'     => '|',
 			)
 		);
 
@@ -401,11 +458,11 @@ class Oblique_Llms_Autogen {
 	 */
 	private function oblique_get_excerpt( $oblique_post ) {
 		if ( ! empty( $oblique_post->post_excerpt ) ) {
-			return wp_trim_words( $oblique_post->post_excerpt, 15 );
+			return wp_trim_words( $oblique_post->post_excerpt, 15, '…' );
 		}
 
 		if ( ! empty( $oblique_post->post_content ) ) {
-			return wp_trim_words( wp_strip_all_tags( $oblique_post->post_content ), 15 );
+			return wp_trim_words( wp_strip_all_tags( $oblique_post->post_content ), 15, '…' );
 		}
 
 		return '';

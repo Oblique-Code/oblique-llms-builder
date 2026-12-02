@@ -1,0 +1,11 @@
+# Keep GitHub release archives identical to the WordPress.org package.
+/.github            export-ignore
+/.wordpress-org     export-ignore
+/bin                export-ignore
+.distignore         export-ignore
+.gitattributes      export-ignore
+.gitignore          export-ignore
+.phpcs.xml.dist     export-ignore
+composer.json       export-ignore
+README.md           export-ignore
+CONTRIBUTING.md     export-ignore

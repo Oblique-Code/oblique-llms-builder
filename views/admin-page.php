@@ -16,16 +16,37 @@ defined( 'ABSPATH' ) || exit;
 		<div class="oblique-llms-header__left">
 			<h1 class="oblique-llms-header__title">
 				<span class="dashicons dashicons-text-page"></span>
-				<?php echo esc_html__( 'LLMs Builder', 'oblique-llms-builder' ); ?>
+				<?php echo esc_html__( 'LLMs.txt Builder', 'oblique-llms-builder' ); ?>
 			</h1>
 			<span class="oblique-llms-badge"><?php echo esc_html( 'v' . OBLIQUE_LLMS_VERSION ); ?></span>
 		</div>
 		<div class="oblique-llms-header__right">
-			<a href="<?php echo esc_url( home_url( '/llms.txt' ) ); ?>" target="_blank" rel="noopener" class="button">
+			<a href="<?php echo esc_url( Oblique_Llms_Endpoint::oblique_url() ); ?>" target="_blank" rel="noopener" class="button">
 				🔗 <?php echo esc_html__( 'View llms.txt', 'oblique-llms-builder' ); ?>
 			</a>
 		</div>
 	</div>
+
+	<?php if ( Oblique_Llms_Endpoint::oblique_has_static_file() ) : ?>
+		<div class="notice notice-warning inline">
+			<p><?php echo esc_html__( 'A physical llms.txt file exists in your site root. Your web server serves that file instead of the one built here. Delete or rename it to use this builder.', 'oblique-llms-builder' ); ?></p>
+		</div>
+	<?php endif; ?>
+
+	<?php if ( ! get_option( 'permalink_structure' ) ) : ?>
+		<div class="notice notice-info inline">
+			<p>
+				<?php
+				printf(
+					/* translators: 1: URL where the file is served, 2: link to the Permalinks settings screen. */
+					esc_html__( 'Your site uses plain permalinks, so the file is served at %1$s. To serve it at /llms.txt, choose any other structure in %2$s.', 'oblique-llms-builder' ),
+					'<code>' . esc_html( Oblique_Llms_Endpoint::oblique_url() ) . '</code>',
+					'<a href="' . esc_url( admin_url( 'options-permalink.php' ) ) . '">' . esc_html__( 'Settings → Permalinks', 'oblique-llms-builder' ) . '</a>'
+				);
+				?>
+			</p>
+		</div>
+	<?php endif; ?>
 
 	<div class="oblique-llms-layout">
 
@@ -40,6 +61,24 @@ defined( 'ABSPATH' ) || exit;
 				<div class="oblique-llms-field">
 					<label for="oblique-site-desc"><?php echo esc_html__( 'Site Description', 'oblique-llms-builder' ); ?></label>
 					<textarea id="oblique-site-desc" rows="2"><?php echo esc_textarea( get_option( 'oblique_llms_site_desc', get_bloginfo( 'description' ) ) ); ?></textarea>
+				</div>
+				<div class="oblique-llms-autogen-toggles">
+					<label class="oblique-llms-autogen-toggle">
+						<input type="checkbox" id="oblique-full-enabled" <?php checked( Oblique_Llms_Endpoint::oblique_full_enabled() ); ?> />
+						<span class="oblique-llms-autogen-toggle__label">
+							<span class="dashicons dashicons-media-document"></span>
+							<?php echo esc_html__( 'Also publish llms-full.txt', 'oblique-llms-builder' ); ?>
+						</span>
+						<span class="oblique-llms-autogen-toggle__desc">
+							<?php
+							printf(
+								/* translators: %s: URL of the llms-full.txt file. */
+								esc_html__( 'The full text of every page linked above, at %s. Password-protected and noindex pages are left out.', 'oblique-llms-builder' ),
+								'<a href="' . esc_url( Oblique_Llms_Endpoint::oblique_url( 'full' ) ) . '" target="_blank" rel="noopener">' . esc_html( wp_parse_url( Oblique_Llms_Endpoint::oblique_url( 'full' ), PHP_URL_PATH ) . ( get_option( 'permalink_structure' ) ? '' : '?oblique_llms=full' ) ) . '</a>'
+							);
+							?>
+						</span>
+					</label>
 				</div>
 			</div>
 

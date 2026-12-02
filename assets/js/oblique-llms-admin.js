@@ -1,5 +1,10 @@
 /* oblique-llms-admin.js — Drag-and-drop builder for llms.txt */
 
+( function () {
+'use strict';
+
+const { __, _n, sprintf } = wp.i18n;
+
 const ObliqueLlmsBuilder = {
 
 	oblique_sections: obliqueLlmsVars.sections || [],
@@ -26,24 +31,24 @@ const ObliqueLlmsBuilder = {
 
 	oblique_section_html( oblique_section, oblique_index ) {
 		const oblique_priority_options = [ 'high', 'medium', 'low' ]
-			.map( p => '<option value="' + p + '"' + ( oblique_section.priority === p ? ' selected' : '' ) + '>' + p.charAt(0).toUpperCase() + p.slice(1) + '</option>' )
+			.map( p => '<option value="' + p + '"' + ( oblique_section.priority === p ? ' selected' : '' ) + '>' + this.oblique_esc( { high: __( 'High', 'oblique-llms-builder' ), medium: __( 'Medium', 'oblique-llms-builder' ), low: __( 'Low', 'oblique-llms-builder' ) }[ p ] ) + '</option>' )
 			.join('');
 
 		const oblique_items_html = ( oblique_section.items || [] )
 			.map( ( oblique_item, oblique_i ) => this.oblique_item_html( oblique_item, oblique_index, oblique_i ) )
 			.join('');
 
-		return '<div class="oblique-section" data-index="' + oblique_index + '" data-id="' + ( oblique_section.id || '' ) + '">'
+		return '<div class="oblique-section" data-index="' + oblique_index + '" data-id="' + this.oblique_esc( oblique_section.id || '' ) + '">'
 			+ '<div class="oblique-section-header">'
 			+ '<span class="oblique-drag-handle dashicons dashicons-menu"></span>'
-			+ '<input type="text" class="oblique-section-title" value="' + this.oblique_esc( oblique_section.title ) + '" placeholder="Section Title" />'
+			+ '<input type="text" class="oblique-section-title" value="' + this.oblique_esc( oblique_section.title ) + '" placeholder="' + this.oblique_esc( __( 'Section title', 'oblique-llms-builder' ) ) + '" />'
 			+ '<select class="oblique-section-priority">' + oblique_priority_options + '</select>'
-			+ '<button class="oblique-btn-remove-section button-link-delete" title="Remove section">&times;</button>'
+			+ '<button type="button" class="oblique-btn-remove-section button-link-delete" title="' + this.oblique_esc( __( 'Remove section', 'oblique-llms-builder' ) ) + '" aria-label="' + this.oblique_esc( __( 'Remove section', 'oblique-llms-builder' ) ) + '">&times;</button>'
 			+ '</div>'
 			+ '<div class="oblique-items" data-section="' + oblique_index + '">'
 			+ oblique_items_html
 			+ '</div>'
-			+ '<button class="oblique-btn-add-item button button-small">+ Add URL</button>'
+			+ '<button type="button" class="oblique-btn-add-item button button-small">' + this.oblique_esc( __( '+ Add URL', 'oblique-llms-builder' ) ) + '</button>'
 			+ '</div>';
 	},
 
@@ -51,16 +56,17 @@ const ObliqueLlmsBuilder = {
 		return '<div class="oblique-item" data-section="' + oblique_si + '" data-item="' + oblique_ii + '">'
 			+ '<span class="oblique-drag-handle dashicons dashicons-menu"></span>'
 			+ '<input type="url"  class="oblique-item-url"     value="' + this.oblique_esc( oblique_item.url ) + '"     placeholder="https://example.com/page" />'
-			+ '<input type="text" class="oblique-item-label"   value="' + this.oblique_esc( oblique_item.label ) + '"   placeholder="Page Label" />'
-			+ '<input type="text" class="oblique-item-summary" value="' + this.oblique_esc( oblique_item.summary ) + '" placeholder="Short AI summary (optional)" />'
-			+ '<button class="oblique-btn-remove-item button-link-delete" title="Remove">&times;</button>'
+			+ '<input type="text" class="oblique-item-label"   value="' + this.oblique_esc( oblique_item.label ) + '"   placeholder="' + this.oblique_esc( __( 'Page label', 'oblique-llms-builder' ) ) + '" />'
+			+ '<input type="text" class="oblique-item-summary" value="' + this.oblique_esc( oblique_item.summary ) + '" placeholder="' + this.oblique_esc( __( 'Short summary for AI (optional)', 'oblique-llms-builder' ) ) + '" />'
+			+ '<button type="button" class="oblique-btn-remove-item button-link-delete" title="' + this.oblique_esc( __( 'Remove URL', 'oblique-llms-builder' ) ) + '" aria-label="' + this.oblique_esc( __( 'Remove URL', 'oblique-llms-builder' ) ) + '">&times;</button>'
 			+ '</div>';
 	},
 
+	// Escape for HTML text AND attribute values (quotes included).
 	oblique_esc( oblique_str ) {
-		const oblique_div = document.createElement( 'div' );
-		oblique_div.appendChild( document.createTextNode( oblique_str || '' ) );
-		return oblique_div.innerHTML;
+		return String( oblique_str == null ? '' : oblique_str ).replace( /[&<>"']/g, ( c ) => ( {
+			'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+		}[ c ] ) );
 	},
 
 	oblique_collect_data() {
@@ -95,26 +101,33 @@ const ObliqueLlmsBuilder = {
 		const oblique_data  = this.oblique_collect_data();
 		const oblique_title = document.getElementById( 'oblique-site-title' ).value;
 		const oblique_desc  = document.getElementById( 'oblique-site-desc' ).value;
-		let oblique_md = '# ' + oblique_title + '\n';
+		// Same formatting rules as Oblique_Llms_Generator, so the preview is exact.
+		const oblique_line = ( t ) => String( t || '' ).replace( /<[^>]*>/g, '' ).replace( /\s+/g, ' ' ).trim();
+		const oblique_link_text = ( t ) => oblique_line( t ).replace( /\[/g, '\\[' ).replace( /\]/g, '\\]' );
+		const oblique_link_url = ( u ) => String( u || '' ).trim().replace( / /g, '%20' ).replace( /\(/g, '%28' ).replace( /\)/g, '%29' );
+		let oblique_md = '# ' + oblique_line( oblique_title ) + '\n';
 
 		if ( oblique_desc ) {
-			oblique_md += '> ' + oblique_desc + '\n';
+			oblique_desc.trim().split( /\r?\n/ ).forEach( ( oblique_line ) => {
+				oblique_md += ( '> ' + oblique_line.trim() ).trimEnd() + '\n';
+			});
 		}
 		oblique_md += '\n';
 
 		const oblique_priority_order = { high: 0, medium: 1, low: 2 };
 		const oblique_sorted = [ ...oblique_data ].sort(
-			( a, b ) => ( oblique_priority_order[ a.priority ] || 1 ) - ( oblique_priority_order[ b.priority ] || 1 )
+			( a, b ) => ( a.priority in oblique_priority_order ? oblique_priority_order[ a.priority ] : 1 ) - ( b.priority in oblique_priority_order ? oblique_priority_order[ b.priority ] : 1 )
 		);
 
 		oblique_sorted.forEach( ( oblique_section ) => {
-			if ( ! oblique_section.title.trim() ) return;
-			oblique_md += '## ' + oblique_section.title + '\n';
+			if ( ! oblique_line( oblique_section.title ) ) return;
+			oblique_md += '## ' + oblique_line( oblique_section.title ) + '\n';
 			oblique_section.items.forEach( ( oblique_item ) => {
-				if ( ! oblique_item.url && ! oblique_item.label ) return;
-				oblique_md += oblique_item.summary
-					? '- [' + oblique_item.label + '](' + oblique_item.url + '): ' + oblique_item.summary + '\n'
-					: '- [' + oblique_item.label + '](' + oblique_item.url + ')\n';
+				if ( ! String( oblique_item.url || '' ).trim() ) return;
+				const oblique_label   = oblique_link_text( oblique_item.label || oblique_item.url );
+				const oblique_summary = oblique_line( oblique_item.summary );
+				oblique_md += '- [' + oblique_label + '](' + oblique_link_url( oblique_item.url ) + ')'
+					+ ( oblique_summary ? ': ' + oblique_summary : '' ) + '\n';
 			});
 			oblique_md += '\n';
 		});
@@ -171,7 +184,7 @@ const ObliqueLlmsBuilder = {
 		const oblique_btn  = document.getElementById( 'oblique-save-btn' );
 
 		oblique_btn.disabled = true;
-		oblique_btn.innerHTML = '<span class="dashicons dashicons-update spin"></span> ' + ( obliqueLlmsVars.i18n.saving || 'Saving…' );
+		oblique_btn.innerHTML = '<span class="dashicons dashicons-update spin"></span> ' + this.oblique_esc( __( 'Saving…', 'oblique-llms-builder' ) );
 
 		jQuery.post( obliqueLlmsVars.ajax_url, {
 			action:     'oblique_llms_save_sections',
@@ -179,15 +192,16 @@ const ObliqueLlmsBuilder = {
 			sections:   JSON.stringify( oblique_data ),
 			site_title: document.getElementById( 'oblique-site-title' ).value,
 			site_desc:  document.getElementById( 'oblique-site-desc' ).value,
+			full_enabled: document.getElementById( 'oblique-full-enabled' ).checked ? '1' : '0',
 		}).done( () => {
-			oblique_btn.innerHTML = '<span class="dashicons dashicons-yes-alt"></span> ' + ( obliqueLlmsVars.i18n.saved || 'Saved' );
+			oblique_btn.innerHTML = '<span class="dashicons dashicons-yes-alt"></span> ' + this.oblique_esc( __( 'Saved', 'oblique-llms-builder' ) );
 			setTimeout( () => {
 				oblique_btn.disabled = false;
-				oblique_btn.innerHTML = '<span class="dashicons dashicons-saved"></span> Save llms.txt';
+				oblique_btn.innerHTML = '<span class="dashicons dashicons-saved"></span> ' + this.oblique_esc( __( 'Save llms.txt', 'oblique-llms-builder' ) );
 			}, 2000 );
 		}).fail( () => {
 			oblique_btn.disabled = false;
-			oblique_btn.innerHTML = '<span class="dashicons dashicons-saved"></span> Save llms.txt';
+			oblique_btn.innerHTML = '<span class="dashicons dashicons-saved"></span> ' + this.oblique_esc( __( 'Save llms.txt', 'oblique-llms-builder' ) );
 		});
 	},
 
@@ -207,14 +221,14 @@ const ObliqueLlmsBuilder = {
 		try {
 			oblique_parsed_url = new URL( oblique_sitemap_url );
 		} catch ( e ) {
-			alert( 'Please enter a valid URL.' );
+			alert( __( 'Please enter a valid URL.', 'oblique-llms-builder' ) );
 			oblique_url_input.focus();
 			return;
 		}
 
 		// Validate: scheme must be http or https.
 		if ( oblique_parsed_url.protocol !== 'http:' && oblique_parsed_url.protocol !== 'https:' ) {
-			alert( 'Only http and https URLs are allowed.' );
+			alert( __( 'Only http and https URLs are allowed.', 'oblique-llms-builder' ) );
 			oblique_url_input.focus();
 			return;
 		}
@@ -222,20 +236,21 @@ const ObliqueLlmsBuilder = {
 		// Validate: domain must match site domain.
 		const oblique_site_host = new URL( obliqueLlmsVars.llms_url ).hostname.toLowerCase();
 		if ( oblique_parsed_url.hostname.toLowerCase() !== oblique_site_host ) {
-			alert( 'Sitemap URL must be on your own domain (' + oblique_site_host + ').' );
+			/* translators: %s: the site's domain name. */
+			alert( sprintf( __( 'Sitemap URL must be on your own domain (%s).', 'oblique-llms-builder' ), oblique_site_host ) );
 			oblique_url_input.focus();
 			return;
 		}
 
 		// Validate: must end with .xml.
 		if ( ! /\.xml$/i.test( oblique_parsed_url.pathname ) ) {
-			alert( 'Only .xml sitemap files are accepted.' );
+			alert( __( 'Only .xml sitemap files are accepted.', 'oblique-llms-builder' ) );
 			oblique_url_input.focus();
 			return;
 		}
 
 		oblique_btn.disabled = true;
-		oblique_btn.innerHTML = '<span class="dashicons dashicons-update spin"></span> ' + ( obliqueLlmsVars.i18n.importing || 'Importing…' );
+		oblique_btn.innerHTML = '<span class="dashicons dashicons-update spin"></span> ' + this.oblique_esc( __( 'Importing…', 'oblique-llms-builder' ) );
 
 		jQuery.post( obliqueLlmsVars.ajax_url, {
 			action:      'oblique_llms_import_sitemap',
@@ -246,7 +261,8 @@ const ObliqueLlmsBuilder = {
 				// Derive section title from the sitemap filename.
 				const oblique_url_parts = oblique_sitemap_url.split( '/' );
 				const oblique_filename = oblique_url_parts[ oblique_url_parts.length - 1 ] || 'sitemap.xml';
-				const oblique_section_title = 'Imported: ' + oblique_filename.replace( /\.xml$/i, '' ).replace( /[-_]/g, ' ' );
+				/* translators: %s: sitemap file name without the .xml extension. */
+				const oblique_section_title = sprintf( __( 'Imported: %s', 'oblique-llms-builder' ), oblique_filename.replace( /\.xml$/i, '' ).replace( /[-_]/g, ' ' ) );
 
 				// Sync in-memory array from DOM before merging.
 				this.oblique_sections = this.oblique_collect_data();
@@ -260,13 +276,13 @@ const ObliqueLlmsBuilder = {
 				this.oblique_render_preview();
 				this.oblique_init_sortable();
 			} else if ( ! oblique_res.success ) {
-				alert( oblique_res.data || 'Import failed.' );
+				alert( oblique_res.data || __( 'Import failed.', 'oblique-llms-builder' ) );
 			}
 			oblique_btn.disabled = false;
-			oblique_btn.innerHTML = '<span class="dashicons dashicons-download"></span> Import';
+			oblique_btn.innerHTML = '<span class="dashicons dashicons-download"></span> ' + this.oblique_esc( __( 'Import', 'oblique-llms-builder' ) );
 		}).fail( () => {
 			oblique_btn.disabled = false;
-			oblique_btn.innerHTML = '<span class="dashicons dashicons-download"></span> Import';
+			oblique_btn.innerHTML = '<span class="dashicons dashicons-download"></span> ' + this.oblique_esc( __( 'Import', 'oblique-llms-builder' ) );
 		});
 	},
 
@@ -275,7 +291,7 @@ const ObliqueLlmsBuilder = {
 		if ( ! oblique_container ) return;
 
 		// Section-level drag-drop.
-		Sortable.create( oblique_container, {
+		if ( ! Sortable.get( oblique_container ) ) Sortable.create( oblique_container, {
 			handle:    '.oblique-section > .oblique-section-header > .oblique-drag-handle',
 			animation: 200,
 			ghostClass: 'oblique-ghost',
@@ -284,6 +300,7 @@ const ObliqueLlmsBuilder = {
 
 		// Item-level drag-drop per section.
 		document.querySelectorAll( '.oblique-items' ).forEach( ( oblique_el ) => {
+			if ( Sortable.get( oblique_el ) ) return;
 			Sortable.create( oblique_el, {
 				handle:    '.oblique-drag-handle',
 				animation: 200,
@@ -300,7 +317,7 @@ const ObliqueLlmsBuilder = {
 			// Add section.
 			if ( oblique_e.target.id === 'oblique-add-section' || oblique_e.target.closest( '#oblique-add-section' ) ) {
 				this.oblique_sections.push({
-					id: 'section_' + Date.now(), title: 'New Section', priority: 'medium', items: [],
+					id: 'section_' + Date.now(), title: __( 'New section', 'oblique-llms-builder' ), priority: 'medium', items: [],
 				});
 				this.oblique_render_sections();
 				this.oblique_init_sortable();
@@ -345,7 +362,7 @@ const ObliqueLlmsBuilder = {
 
 			// Reset.
 			if ( oblique_e.target.id === 'oblique-reset-btn' || oblique_e.target.closest( '#oblique-reset-btn' ) ) {
-				if ( confirm( obliqueLlmsVars.i18n.confirmReset || 'Reset all sections?' ) ) {
+				if ( confirm( __( 'Reset all sections? This cannot be undone.', 'oblique-llms-builder' ) ) ) {
 					jQuery.post( obliqueLlmsVars.ajax_url, {
 						action: 'oblique_llms_reset_sections',
 						nonce:  obliqueLlmsVars.nonce,
@@ -387,7 +404,7 @@ const ObliqueLlmsBuilder = {
 			nonce:  obliqueLlmsVars.nonce,
 		}).done( ( oblique_res ) => {
 			if ( ! oblique_res.success ) {
-				alert( oblique_res.data || 'Failed to load options.' );
+				alert( oblique_res.data || __( 'Failed to load options.', 'oblique-llms-builder' ) );
 				this.oblique_close_autogen();
 				return;
 			}
@@ -396,7 +413,7 @@ const ObliqueLlmsBuilder = {
 			oblique_content.style.display = 'block';
 			oblique_gen_btn.disabled = false;
 		}).fail( () => {
-			alert( 'Failed to load options.' );
+			alert( __( 'Failed to load options.', 'oblique-llms-builder' ) );
 			this.oblique_close_autogen();
 		});
 	},
@@ -415,7 +432,7 @@ const ObliqueLlmsBuilder = {
 				+ '<input type="checkbox" value="' + this.oblique_esc( oblique_pt.slug ) + '" checked />'
 				+ '<span class="oblique-llms-autogen-checkbox__info">'
 				+ '<strong>' + this.oblique_esc( oblique_pt.label ) + '</strong>'
-				+ '<span class="oblique-llms-autogen-checkbox__count">' + oblique_pt.count + ' ' + obliqueLlmsVars.i18n.postsLabel + '</span>'
+				+ '<span class="oblique-llms-autogen-checkbox__count">' + oblique_pt.count + ' ' + this.oblique_esc( _n( 'post', 'posts', oblique_pt.count, 'oblique-llms-builder' ) ) + '</span>'
 				+ '</span></label>'
 			);
 		});
@@ -429,7 +446,7 @@ const ObliqueLlmsBuilder = {
 				+ '<input type="checkbox" value="' + this.oblique_esc( oblique_tax.slug ) + '" />'
 				+ '<span class="oblique-llms-autogen-checkbox__info">'
 				+ '<strong>' + this.oblique_esc( oblique_tax.label ) + '</strong>'
-				+ '<span class="oblique-llms-autogen-checkbox__count">' + oblique_tax.count + ' ' + obliqueLlmsVars.i18n.termsLabel + '</span>'
+				+ '<span class="oblique-llms-autogen-checkbox__count">' + oblique_tax.count + ' ' + this.oblique_esc( _n( 'term', 'terms', oblique_tax.count, 'oblique-llms-builder' ) ) + '</span>'
 				+ '</span></label>'
 			);
 		});
@@ -437,12 +454,13 @@ const ObliqueLlmsBuilder = {
 		// Authors count.
 		const oblique_authors_count = document.getElementById( 'oblique-autogen-authors-count' );
 		const oblique_num_authors = ( oblique_data.authors || [] ).length;
-		oblique_authors_count.textContent = oblique_num_authors + ' author' + ( oblique_num_authors !== 1 ? 's' : '' ) + ' found';
+		/* translators: %d: number of authors. */
+		oblique_authors_count.textContent = sprintf( _n( '%d author found', '%d authors found', oblique_num_authors, 'oblique-llms-builder' ), oblique_num_authors );
 
 		// Populate exclusion post type dropdown.
 		const oblique_exclude_select = document.getElementById( 'oblique-autogen-exclude-type' );
 		// Keep the first default option.
-		oblique_exclude_select.innerHTML = '<option value="">\u2014 Select Post Type \u2014</option>';
+		oblique_exclude_select.innerHTML = '<option value="">' + this.oblique_esc( __( '— Select post type —', 'oblique-llms-builder' ) ) + '</option>';
 		( oblique_data.post_types || [] ).forEach( ( oblique_pt ) => {
 			oblique_exclude_select.insertAdjacentHTML( 'beforeend',
 				'<option value="' + this.oblique_esc( oblique_pt.slug ) + '">' + this.oblique_esc( oblique_pt.label ) + '</option>'
@@ -474,7 +492,7 @@ const ObliqueLlmsBuilder = {
 		}
 
 		// Fetch posts silently in background.
-		oblique_llms_status.textContent = obliqueLlmsVars.i18n.loadingPosts;
+		oblique_llms_status.textContent = __( 'Loading posts…', 'oblique-llms-builder' );
 
 		jQuery.post( obliqueLlmsVars.ajax_url, {
 			action:    'oblique_llms_autogen_posts',
@@ -483,7 +501,8 @@ const ObliqueLlmsBuilder = {
 		}).done( ( oblique_res ) => {
 			this.oblique_llms_posts_cache[ oblique_post_type ] =
 				( oblique_res.success && oblique_res.data.length ) ? oblique_res.data : [];
-			oblique_llms_status.textContent = '✓ ' + this.oblique_llms_posts_cache[ oblique_post_type ].length + ' posts ready';
+			/* translators: %d: number of posts. */
+			oblique_llms_status.textContent = '✓ ' + sprintf( _n( '%d post ready', '%d posts ready', this.oblique_llms_posts_cache[ oblique_post_type ].length, 'oblique-llms-builder' ), this.oblique_llms_posts_cache[ oblique_post_type ].length );
 		}).fail( () => {
 			this.oblique_llms_posts_cache[ oblique_post_type ] = [];
 			oblique_llms_status.textContent = '';
@@ -508,7 +527,7 @@ const ObliqueLlmsBuilder = {
 		);
 
 		if ( ! oblique_llms_hits.length ) {
-			oblique_llms_results.innerHTML = '<p class="oblique-llms-autogen-placeholder">' + obliqueLlmsVars.i18n.noPosts + '</p>';
+			oblique_llms_results.innerHTML = '<p class="oblique-llms-autogen-placeholder">' + this.oblique_esc( __( 'No published posts found.', 'oblique-llms-builder' ) ) + '</p>';
 			return;
 		}
 
@@ -520,7 +539,7 @@ const ObliqueLlmsBuilder = {
 				'<label class="oblique-llms-autogen-exclude-item">'
 				+ '<input type="checkbox" value="' + oblique_post_id + '" data-title="' + this.oblique_esc( oblique_llms_post.title ) + '"' + ( oblique_is_excluded ? ' checked' : '' ) + ' />'
 				+ '<span class="oblique-llms-autogen-exclude-item__title">' + this.oblique_esc( oblique_llms_post.title ) + '</span>'
-				+ '<span class="oblique-llms-autogen-exclude-item__id">ID: ' + oblique_post_id + '</span>'
+				+ '<span class="oblique-llms-autogen-exclude-item__id">' + this.oblique_esc( sprintf( /* translators: %d: post ID. */ __( 'ID: %d', 'oblique-llms-builder' ), oblique_post_id ) ) + '</span>'
 				+ '</label>'
 			);
 		});
@@ -533,6 +552,7 @@ const ObliqueLlmsBuilder = {
 
 		if ( ! this.oblique_autogen_excluded.length ) {
 			if ( oblique_llms_panel ) oblique_llms_panel.style.display = 'none';
+			if ( oblique_llms_list ) oblique_llms_list.innerHTML = '';
 			return;
 		}
 
@@ -545,7 +565,7 @@ const ObliqueLlmsBuilder = {
 			oblique_llms_list.insertAdjacentHTML( 'beforeend',
 				'<span class="oblique-llms-autogen-tag">'
 				+ this.oblique_esc( oblique_llms_title )
-				+ '<button type="button" class="oblique-llms-autogen-tag__remove" data-id="' + oblique_llms_eid + '" title="Remove">&times;</button>'
+				+ '<button type="button" class="oblique-llms-autogen-tag__remove" data-id="' + parseInt( oblique_llms_eid, 10 ) + '" title="' + this.oblique_esc( __( 'Remove', 'oblique-llms-builder' ) ) + '" aria-label="' + this.oblique_esc( __( 'Remove', 'oblique-llms-builder' ) ) + '">&times;</button>'
 				+ '</span>'
 			);
 		});
@@ -567,13 +587,13 @@ const ObliqueLlmsBuilder = {
 		const oblique_mode = document.querySelector( 'input[name="oblique_autogen_mode"]:checked' ).value;
 
 		if ( ! oblique_post_types.length && ! oblique_taxonomies.length && ! oblique_include_archives && ! oblique_include_authors && ! this.oblique_autogen_excluded.length ) {
-			alert( obliqueLlmsVars.i18n.selectAtLeastOne );
+			alert( __( 'Please select at least one content type.', 'oblique-llms-builder' ) );
 			return;
 		}
 
 		const oblique_btn = document.getElementById( 'oblique-autogen-generate' );
 		oblique_btn.disabled = true;
-		oblique_btn.innerHTML = '<span class="dashicons dashicons-update spin"></span> ' + obliqueLlmsVars.i18n.generating;
+		oblique_btn.innerHTML = '<span class="dashicons dashicons-update spin"></span> ' + this.oblique_esc( __( 'Generating…', 'oblique-llms-builder' ) );
 
 		// jQuery.post handles arrays oddly; use jQuery.ajax for proper array serialization.
 		jQuery.ajax({
@@ -614,14 +634,14 @@ const ObliqueLlmsBuilder = {
 				this.oblique_init_sortable();
 				this.oblique_close_autogen();
 			} else {
-				alert( oblique_res.data || 'No content generated.' );
+				alert( oblique_res.data || __( 'No content generated.', 'oblique-llms-builder' ) );
 			}
 
 			oblique_btn.disabled = false;
-			oblique_btn.innerHTML = '<span class="dashicons dashicons-admin-generic"></span> ' + obliqueLlmsVars.i18n.generate;
+			oblique_btn.innerHTML = '<span class="dashicons dashicons-admin-generic"></span> ' + this.oblique_esc( __( 'Generate', 'oblique-llms-builder' ) );
 		}).fail( () => {
 			oblique_btn.disabled = false;
-			oblique_btn.innerHTML = '<span class="dashicons dashicons-admin-generic"></span> ' + obliqueLlmsVars.i18n.generate;
+			oblique_btn.innerHTML = '<span class="dashicons dashicons-admin-generic"></span> ' + this.oblique_esc( __( 'Generate', 'oblique-llms-builder' ) );
 		});
 	},
 
@@ -647,6 +667,19 @@ const ObliqueLlmsBuilder = {
 			if ( oblique_e.target.id === 'oblique-autogen-generate' || oblique_e.target.closest( '#oblique-autogen-generate' ) ) {
 				oblique_e.preventDefault();
 				this.oblique_run_autogen();
+			}
+
+			// Remove tag from selected list.
+			if ( oblique_e.target.closest( '.oblique-llms-autogen-tag__remove' ) ) {
+				const oblique_llms_rem_id = parseInt( oblique_e.target.closest( '.oblique-llms-autogen-tag__remove' ).dataset.id, 10 );
+				this.oblique_autogen_excluded = this.oblique_autogen_excluded.filter(
+					( oblique_llms_eid ) => oblique_llms_eid !== oblique_llms_rem_id
+				);
+				delete this.oblique_llms_excluded_titles[ oblique_llms_rem_id ];
+				// Uncheck in results list if visible.
+				const oblique_llms_cb = document.querySelector( '#oblique-autogen-exclude-results input[value="' + oblique_llms_rem_id + '"]' );
+				if ( oblique_llms_cb ) oblique_llms_cb.checked = false;
+				this.oblique_update_excluded_summary();
 			}
 		});
 
@@ -674,18 +707,6 @@ const ObliqueLlmsBuilder = {
 				this.oblique_update_excluded_summary();
 			}
 
-			// Remove tag from selected list.
-			if ( oblique_e.target.classList.contains( 'oblique-llms-autogen-tag__remove' ) ) {
-				const oblique_llms_rem_id = parseInt( oblique_e.target.dataset.id, 10 );
-				this.oblique_autogen_excluded = this.oblique_autogen_excluded.filter(
-					( oblique_llms_eid ) => oblique_llms_eid !== oblique_llms_rem_id
-				);
-				delete this.oblique_llms_excluded_titles[ oblique_llms_rem_id ];
-				// Uncheck in results list if visible.
-				const oblique_llms_cb = document.querySelector( '#oblique-autogen-exclude-results input[value="' + oblique_llms_rem_id + '"]' );
-				if ( oblique_llms_cb ) oblique_llms_cb.checked = false;
-				this.oblique_update_excluded_summary();
-			}
 		});
 
 		// Exclusion search filter.
@@ -701,3 +722,5 @@ document.addEventListener( 'DOMContentLoaded', () => {
 	ObliqueLlmsBuilder.oblique_init();
 	ObliqueLlmsBuilder.oblique_bind_autogen_events();
 });
+
+}() );
