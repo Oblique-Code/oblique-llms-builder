@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8b63e3"/>
+      <stop offset="1" stop-color="#5a34b8"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".16"/>
+      <stop offset=".55" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#2a1660" flood-opacity=".35"/>
+    </filter>
+  </defs>
+
+  <!-- Tile -->
+  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+  <rect width="256" height="256" rx="56" fill="url(#sheen)"/>
+
+  <!-- The llms.txt document, tilted slightly: the "oblique" -->
+  <g transform="rotate(-6 128 136)" filter="url(#shadow)">
+    <path d="M70 52h86l34 34v114a12 12 0 0 1-12 12H70a12 12 0 0 1-12-12V64a12 12 0 0 1 12-12z" fill="#ffffff"/>
+    <path d="M156 52v26a8 8 0 0 0 8 8h26z" fill="#e4d9f8"/>
+
+    <!-- "# Title" -->
+    <rect x="76" y="78" width="12" height="12" rx="3" fill="#7950d5"/>
+    <rect x="94" y="80" width="48" height="8" rx="4" fill="#292333"/>
+
+    <!-- Section with priority dots and drag handles -->
+    <g fill="#c9b8ee">
+      <rect x="76" y="110" width="10" height="3" rx="1.5"/><rect x="76" y="116" width="10" height="3" rx="1.5"/>
+      <rect x="76" y="140" width="10" height="3" rx="1.5"/><rect x="76" y="146" width="10" height="3" rx="1.5"/>
+      <rect x="76" y="170" width="10" height="3" rx="1.5"/><rect x="76" y="176" width="10" height="3" rx="1.5"/>
+    </g>
+    <circle cx="100" cy="114.5" r="6" fill="#7950d5"/>
+    <rect x="112" y="110.5" width="60" height="8" rx="4" fill="#8a7d96"/>
+    <circle cx="100" cy="144.5" r="6" fill="#b49be6"/>
+    <rect x="112" y="140.5" width="48" height="8" rx="4" fill="#b4aabd"/>
+    <circle cx="100" cy="174.5" r="6" fill="#62a181"/>
+    <rect x="112" y="170.5" width="54" height="8" rx="4" fill="#b4aabd"/>
+  </g>
+
+  <!-- Spark -->
+  <g transform="translate(196 60)" stroke="#ffffff" stroke-width="7" stroke-linecap="round">
+    <line x1="0" y1="-20" x2="0" y2="20"/>
+    <line x1="-17.3" y1="-10" x2="17.3" y2="10"/>
+    <line x1="-17.3" y1="10" x2="17.3" y2="-10"/>
+  </g>
+</svg>

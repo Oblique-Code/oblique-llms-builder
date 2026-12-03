@@ -73,7 +73,11 @@ class Oblique_Llms_Autogen {
 	/**
 	 * Get all public post types with labels.
 	 *
-	 * @return array Array of post types [ { slug, label, count } ].
+	 * `suggested` marks content people visit (types offered in navigation menus and
+	 * in search), so builder templates and similar internal types are not selected
+	 * by default. Suggested types come first.
+	 *
+	 * @return array Array of post types [ { slug, label, count, suggested } ].
 	 */
 	public function oblique_get_post_types() {
 		$oblique_types  = get_post_types( array( 'public' => true ), 'objects' );
@@ -88,11 +92,19 @@ class Oblique_Llms_Autogen {
 			$oblique_count = wp_count_posts( $oblique_type->name );
 
 			$oblique_result[] = array(
-				'slug'  => $oblique_type->name,
-				'label' => $oblique_type->labels->name,
-				'count' => isset( $oblique_count->publish ) ? (int) $oblique_count->publish : 0,
+				'slug'      => $oblique_type->name,
+				'label'     => $oblique_type->labels->name,
+				'count'     => isset( $oblique_count->publish ) ? (int) $oblique_count->publish : 0,
+				'suggested' => (bool) $oblique_type->show_in_nav_menus && ! $oblique_type->exclude_from_search,
 			);
 		}
+
+		usort(
+			$oblique_result,
+			static function ( $oblique_a, $oblique_b ) {
+				return (int) $oblique_b['suggested'] - (int) $oblique_a['suggested'];
+			}
+		);
 
 		return $oblique_result;
 	}
@@ -292,8 +304,8 @@ class Oblique_Llms_Autogen {
 			$oblique_items[] = array(
 				'id'      => 'item_' . $oblique_post->ID,
 				'url'     => get_permalink( $oblique_post->ID ),
-				'label'   => $oblique_post->post_title,
-				'summary' => $this->oblique_get_excerpt( $oblique_post ),
+				'label'   => self::oblique_plain( $oblique_post->post_title ),
+				'summary' => self::oblique_plain( $this->oblique_get_excerpt( $oblique_post ) ),
 			);
 		}
 
@@ -341,8 +353,8 @@ class Oblique_Llms_Autogen {
 			$oblique_items[] = array(
 				'id'      => 'item_term_' . $oblique_term->term_id,
 				'url'     => get_term_link( $oblique_term ),
-				'label'   => $oblique_term->name,
-				'summary' => $oblique_term->description ? wp_trim_words( $oblique_term->description, 15, '…' ) : '',
+				'label'   => self::oblique_plain( $oblique_term->name ),
+				'summary' => $oblique_term->description ? self::oblique_plain( wp_trim_words( $oblique_term->description, 15, '…' ) ) : '',
 			);
 		}
 
@@ -448,6 +460,17 @@ class Oblique_Llms_Autogen {
 			'priority' => 'low',
 			'items'    => $oblique_items,
 		);
+	}
+
+	/**
+	 * Plain text for the editor: tags removed and HTML entities (such as &amp;) decoded,
+	 * the same way the generator writes the file.
+	 *
+	 * @param string $oblique_text Text that may contain markup or entities.
+	 * @return string
+	 */
+	private static function oblique_plain( $oblique_text ) {
+		return html_entity_decode( wp_strip_all_tags( (string) $oblique_text ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 	}
 
 	/**
