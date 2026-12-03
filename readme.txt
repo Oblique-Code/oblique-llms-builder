@@ -162,7 +162,7 @@ Yes, please! Report bugs and send pull requests on [GitHub](https://github.com/O
 == Screenshots ==
 
 1. The builder: drag-and-drop sections and links with a live Markdown preview.
-2. Auto Generate: build sections from post types, taxonomies, archives and authors, and exclude individual posts.
+2. Auto Generate: build sections from your content, choose exactly which pages to include, and see the result before you add it.
 3. The finished llms.txt, served at your domain.
 
 == Changelog ==

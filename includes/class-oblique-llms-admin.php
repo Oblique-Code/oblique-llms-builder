@@ -15,6 +15,14 @@ defined( 'ABSPATH' ) || exit;
 class Oblique_Llms_Admin {
 
 	/**
+	 * Menu icon: the plugin icon's document and spark in one color, so WordPress
+	 * can tint it to match the admin color scheme.
+	 *
+	 * @var string
+	 */
+	const OBLIQUE_MENU_ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill="black" fill-rule="evenodd" d="M3.6 3.1 10.4 2.4 14 5.4l.95 9.5a1 1 0 0 1-.9 1.1l-8.6.9a1 1 0 0 1-1.1-.9L2.7 4.2a1 1 0 0 1 .9-1.1ZM5.3 6.6l.2 1.7 1.7-.2-.2-1.7Zm2.6-.3.15 1.3 4-.4-.15-1.3Zm-2.2 4 .13 1.3 1.2-.12-.13-1.3Zm2.4-.25.13 1.3 4.2-.43-.13-1.3Zm-2.1 3.3.13 1.3 1.2-.12-.13-1.3Zm2.4-.25.13 1.3 3.2-.33-.13-1.3Z"/><path fill="black" d="M16.2 1.2a.7.7 0 0 1 .7.7v.95l.82-.47a.7.7 0 1 1 .7 1.21l-.82.47.82.47a.7.7 0 1 1-.7 1.21l-.82-.47v.95a.7.7 0 1 1-1.4 0v-.95l-.82.47a.7.7 0 1 1-.7-1.21l.82-.47-.82-.47a.7.7 0 1 1 .7-1.21l.82.47V1.9a.7.7 0 0 1 .7-.7Z"/></svg>';
+
+	/**
 	 * Initialize admin hooks.
 	 *
 	 * @return void
@@ -22,6 +30,7 @@ class Oblique_Llms_Admin {
 	public static function oblique_init() {
 		add_action( 'admin_menu', array( __CLASS__, 'oblique_add_menu' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'oblique_enqueue_assets' ) );
+		add_filter( 'admin_body_class', array( __CLASS__, 'oblique_body_class' ) );
 		add_action( 'wp_ajax_oblique_llms_save_sections', array( __CLASS__, 'oblique_ajax_save' ) );
 		add_action( 'wp_ajax_oblique_llms_import_sitemap', array( __CLASS__, 'oblique_ajax_import' ) );
 		add_action( 'wp_ajax_oblique_llms_reset_sections', array( __CLASS__, 'oblique_ajax_reset' ) );
@@ -42,7 +51,7 @@ class Oblique_Llms_Admin {
 			'manage_options',
 			'oblique-llms-builder',
 			array( __CLASS__, 'oblique_render_page' ),
-			'dashicons-text-page',
+			'data:image/svg+xml;base64,' . base64_encode( self::OBLIQUE_MENU_ICON_SVG ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- data URI for the menu icon, as documented for add_menu_page().
 			79
 		);
 	}
@@ -96,6 +105,20 @@ class Oblique_Llms_Admin {
 			array(),
 			OBLIQUE_LLMS_VERSION
 		);
+	}
+
+	/**
+	 * Add a body class on the builder screen so its page background can be themed.
+	 *
+	 * @param string $oblique_classes Space-separated body classes.
+	 * @return string
+	 */
+	public static function oblique_body_class( $oblique_classes ) {
+		$oblique_screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( $oblique_screen && 'toplevel_page_oblique-llms-builder' === $oblique_screen->id ) {
+			$oblique_classes .= ' oblique-llms-screen';
+		}
+		return $oblique_classes;
 	}
 
 	/**
