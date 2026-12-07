@@ -67,6 +67,10 @@ class Oblique_Llms_Endpoint {
 			return;
 		}
 
+		// Build as a logged-out visitor: the cached files are public, so nothing a
+		// signed-in user (such as an admin) can see may decide what goes in them.
+		wp_set_current_user( 0 );
+
 		$oblique_generator = new Oblique_Llms_Generator();
 		if ( 'full' === $oblique_which ) {
 			if ( ! self::oblique_full_enabled() ) {
@@ -83,8 +87,10 @@ class Oblique_Llms_Endpoint {
 		}
 
 		header( 'Content-Type: text/plain; charset=utf-8' );
+		header( 'X-Content-Type-Options: nosniff' );
 		header( 'X-Robots-Tag: noindex' );
-		header( 'Cache-Control: public, max-age=3600' );
+		// Short, so a page made private drops out of shared caches quickly.
+		header( 'Cache-Control: public, max-age=600' );
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- plain text markdown output.
 		echo $oblique_output;
 		exit;

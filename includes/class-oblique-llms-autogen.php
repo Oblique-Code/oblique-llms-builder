@@ -25,16 +25,25 @@ class Oblique_Llms_Autogen {
 	/**
 	 * Whether a post must stay out of llms.txt and llms-full.txt.
 	 *
-	 * Excluded: anything not published, password-protected posts, and posts
-	 * marked noindex in Yoast SEO, Rank Math, SEOPress, The SEO Framework or
-	 * All in One SEO. Content hidden from search engines is not advertised to AI.
+	 * Excluded: anything not published (private, draft, scheduled, trashed),
+	 * password-protected posts, posts of a type that is no longer public,
+	 * WooCommerce products with "Hidden" visibility, and posts marked noindex in
+	 * Yoast SEO, Rank Math, SEOPress, The SEO Framework or All in One SEO.
+	 * Content hidden from search engines is not advertised to AI.
 	 *
 	 * @param WP_Post|int $oblique_post Post object or ID.
 	 * @return bool True when the post must be left out.
 	 */
 	public static function oblique_is_excluded_post( $oblique_post ) {
 		$oblique_post = get_post( $oblique_post );
-		if ( ! $oblique_post || 'publish' !== $oblique_post->post_status || post_password_required( $oblique_post ) || '' !== $oblique_post->post_password ) {
+		if ( ! $oblique_post || 'publish' !== $oblique_post->post_status || '' !== $oblique_post->post_password || ! is_post_publicly_viewable( $oblique_post ) ) {
+			return true;
+		}
+
+		// WooCommerce products set to "Hidden" catalog visibility.
+		if ( 'product' === $oblique_post->post_type && taxonomy_exists( 'product_visibility' )
+			&& has_term( 'exclude-from-catalog', 'product_visibility', $oblique_post )
+			&& has_term( 'exclude-from-search', 'product_visibility', $oblique_post ) ) {
 			return true;
 		}
 
@@ -56,6 +65,124 @@ class Oblique_Llms_Autogen {
 	}
 
 	/**
+	 * The post a saved link on this site points to, if any.
+	 *
+	 * WordPress's url_to_postid() only finds posts the public can see, so a page saved while
+	 * it was public and later made private, drafted, scheduled or trashed would
+	 * not be found. Those are looked up by slug and matched against the address
+	 * they had while public, so they can be left out.
+	 *
+	 * @param string $oblique_url Saved link.
+	 * @return WP_Post|null
+	 */
+	public static function oblique_url_post( $oblique_url ) {
+		$oblique_url  = (string) $oblique_url;
+		$oblique_host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		if ( strtolower( (string) wp_parse_url( $oblique_url, PHP_URL_HOST ) ) !== $oblique_host ) {
+			return null;
+		}
+
+		$oblique_id = url_to_postid( $oblique_url );
+		if ( $oblique_id ) {
+			return get_post( $oblique_id );
+		}
+
+		// Plain links (?p=, ?page_id=), which non-public posts also use.
+		parse_str( (string) wp_parse_url( $oblique_url, PHP_URL_QUERY ), $oblique_query );
+		foreach ( array( 'p', 'page_id', 'attachment_id' ) as $oblique_key ) {
+			if ( ! empty( $oblique_query[ $oblique_key ] ) && is_scalar( $oblique_query[ $oblique_key ] ) ) {
+				$oblique_post = get_post( absint( $oblique_query[ $oblique_key ] ) );
+				return $oblique_post ? $oblique_post : null;
+			}
+		}
+
+		$oblique_path = trim( (string) wp_parse_url( $oblique_url, PHP_URL_PATH ), '/' );
+		if ( '' === $oblique_path ) {
+			return null;
+		}
+		$oblique_parts = explode( '/', $oblique_path );
+		$oblique_slug  = sanitize_title( rawurldecode( (string) end( $oblique_parts ) ) );
+		if ( '' === $oblique_slug ) {
+			return null;
+		}
+
+		$oblique_candidates = get_posts(
+			array(
+				'post_type'     => array_values( get_post_types( array( 'public' => true ) ) ),
+				'post_status'   => array( 'private', 'draft', 'pending', 'future', 'trash' ),
+				'post_name__in' => array( $oblique_slug, $oblique_slug . '__trashed' ),
+				'numberposts'   => 10,
+			)
+		);
+		foreach ( $oblique_candidates as $oblique_candidate ) {
+			// The address it would have if it were published.
+			$oblique_public              = clone $oblique_candidate;
+			$oblique_public->post_status = 'publish';
+			$oblique_public->post_name   = preg_replace( '/__trashed$/', '', $oblique_candidate->post_name );
+			if ( self::oblique_same_url( get_permalink( $oblique_public ), $oblique_url ) ) {
+				return $oblique_candidate;
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Whether a saved link must be left out of llms.txt: it points to a post on
+	 * this site that is not public (see oblique_is_excluded_post()).
+	 *
+	 * @param string $oblique_url Saved link.
+	 * @return bool
+	 */
+	public static function oblique_is_hidden_url( $oblique_url ) {
+		$oblique_post = self::oblique_url_post( $oblique_url );
+		return $oblique_post && self::oblique_is_excluded_post( $oblique_post );
+	}
+
+	/**
+	 * Compare two URLs by host and path, ignoring scheme, case of the host and a trailing slash.
+	 *
+	 * @param string $oblique_a First URL.
+	 * @param string $oblique_b Second URL.
+	 * @return bool
+	 */
+	private static function oblique_same_url( $oblique_a, $oblique_b ) {
+		$oblique_norm = static function ( $oblique_url ) {
+			return strtolower( (string) wp_parse_url( $oblique_url, PHP_URL_HOST ) ) . '/' . trim( rawurldecode( (string) wp_parse_url( $oblique_url, PHP_URL_PATH ) ), '/' );
+		};
+		return $oblique_norm( $oblique_a ) === $oblique_norm( $oblique_b );
+	}
+
+	/**
+	 * Whether a published post's content is restricted to members, so its full
+	 * text must not go into llms-full.txt. The link itself stays in llms.txt,
+	 * like the public teaser a membership site shows.
+	 *
+	 * Checked as a logged-out visitor (the files are built that way) for
+	 * MemberPress, Paid Memberships Pro, WooCommerce Memberships and Restrict
+	 * Content Pro.
+	 *
+	 * @param WP_Post $oblique_post The post.
+	 * @return bool
+	 */
+	public static function oblique_is_restricted_post( $oblique_post ) {
+		$oblique_id         = (int) $oblique_post->ID;
+		$oblique_restricted = ( class_exists( 'MeprRule' ) && method_exists( 'MeprRule', 'is_locked' ) && MeprRule::is_locked( $oblique_post ) )
+			|| ( function_exists( 'pmpro_has_membership_access' ) && ! pmpro_has_membership_access( $oblique_id ) )
+			|| ( function_exists( 'wc_memberships_is_post_content_restricted' ) && wc_memberships_is_post_content_restricted( $oblique_id ) )
+			|| ( function_exists( 'rcp_is_restricted_content' ) && rcp_is_restricted_content( $oblique_id ) );
+
+		/**
+		 * Filters whether a post's full text is left out of llms-full.txt because
+		 * it is for members only. Use it for membership plugins not checked here.
+		 *
+		 * @param bool    $oblique_restricted Whether the content is restricted.
+		 * @param WP_Post $oblique_post       The post.
+		 */
+		return (bool) apply_filters( 'oblique_llms_restricted_post', $oblique_restricted, $oblique_post );
+	}
+
+	/**
 	 * All in One SEO (v4+) keeps robots settings in its own table; read them
 	 * through its API when it is active.
 	 *
@@ -73,7 +200,11 @@ class Oblique_Llms_Autogen {
 	/**
 	 * Get all public post types with labels.
 	 *
-	 * @return array Array of post types [ { slug, label, count } ].
+	 * `suggested` marks content people visit (types offered in navigation menus and
+	 * in search), so builder templates and similar internal types are not selected
+	 * by default. Suggested types come first.
+	 *
+	 * @return array Array of post types [ { slug, label, count, suggested } ].
 	 */
 	public function oblique_get_post_types() {
 		$oblique_types  = get_post_types( array( 'public' => true ), 'objects' );
@@ -88,11 +219,19 @@ class Oblique_Llms_Autogen {
 			$oblique_count = wp_count_posts( $oblique_type->name );
 
 			$oblique_result[] = array(
-				'slug'  => $oblique_type->name,
-				'label' => $oblique_type->labels->name,
-				'count' => isset( $oblique_count->publish ) ? (int) $oblique_count->publish : 0,
+				'slug'      => $oblique_type->name,
+				'label'     => $oblique_type->labels->name,
+				'count'     => isset( $oblique_count->publish ) ? (int) $oblique_count->publish : 0,
+				'suggested' => (bool) $oblique_type->show_in_nav_menus && ! $oblique_type->exclude_from_search,
 			);
 		}
+
+		usort(
+			$oblique_result,
+			static function ( $oblique_a, $oblique_b ) {
+				return (int) $oblique_b['suggested'] - (int) $oblique_a['suggested'];
+			}
+		);
 
 		return $oblique_result;
 	}
@@ -170,6 +309,7 @@ class Oblique_Llms_Autogen {
 			array(
 				'post_type'      => $oblique_post_type,
 				'post_status'    => 'publish',
+				'has_password'   => false,
 				'posts_per_page' => self::OBLIQUE_POSTS_PER_TYPE,
 				'orderby'        => 'title',
 				'order'          => 'ASC',
@@ -277,6 +417,7 @@ class Oblique_Llms_Autogen {
 
 		// Normalise excluded IDs to integers for strict comparison.
 		$oblique_excluded_ids = array_map( 'absint', $oblique_excluded );
+		$oblique_utility_ids  = self::oblique_utility_page_ids();
 
 		foreach ( $oblique_query->posts as $oblique_post ) {
 			// Skip excluded posts via PHP-side filter (avoids slow post__not_in query).
@@ -289,11 +430,16 @@ class Oblique_Llms_Autogen {
 				continue;
 			}
 
+			// Shop utility pages are of no use to AI assistants.
+			if ( in_array( (int) $oblique_post->ID, $oblique_utility_ids, true ) ) {
+				continue;
+			}
+
 			$oblique_items[] = array(
 				'id'      => 'item_' . $oblique_post->ID,
 				'url'     => get_permalink( $oblique_post->ID ),
-				'label'   => $oblique_post->post_title,
-				'summary' => $this->oblique_get_excerpt( $oblique_post ),
+				'label'   => self::oblique_plain( $oblique_post->post_title ),
+				'summary' => self::oblique_plain( $this->oblique_get_excerpt( $oblique_post ) ),
 			);
 		}
 
@@ -341,8 +487,8 @@ class Oblique_Llms_Autogen {
 			$oblique_items[] = array(
 				'id'      => 'item_term_' . $oblique_term->term_id,
 				'url'     => get_term_link( $oblique_term ),
-				'label'   => $oblique_term->name,
-				'summary' => $oblique_term->description ? wp_trim_words( $oblique_term->description, 15, '…' ) : '',
+				'label'   => self::oblique_plain( $oblique_term->name ),
+				'summary' => $oblique_term->description ? self::oblique_plain( wp_trim_words( $oblique_term->description, 15, '…' ) ) : '',
 			);
 		}
 
@@ -451,20 +597,51 @@ class Oblique_Llms_Autogen {
 	}
 
 	/**
+	 * Plain text for the editor: tags removed and HTML entities (such as &amp;) decoded,
+	 * the same way the generator writes the file.
+	 *
+	 * @param string $oblique_text Text that may contain markup or entities.
+	 * @return string
+	 */
+	private static function oblique_plain( $oblique_text ) {
+		return html_entity_decode( wp_strip_all_tags( (string) $oblique_text ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+	}
+
+	/**
 	 * Get a trimmed excerpt/summary for a post.
 	 *
 	 * @param WP_Post $oblique_post The post object.
 	 * @return string Trimmed excerpt.
 	 */
 	private function oblique_get_excerpt( $oblique_post ) {
-		if ( ! empty( $oblique_post->post_excerpt ) ) {
-			return wp_trim_words( $oblique_post->post_excerpt, 15, '…' );
+		$oblique_source = '' !== trim( $oblique_post->post_excerpt ) ? $oblique_post->post_excerpt : $oblique_post->post_content;
+		if ( '' === trim( (string) $oblique_source ) ) {
+			return '';
 		}
 
-		if ( ! empty( $oblique_post->post_content ) ) {
-			return wp_trim_words( wp_strip_all_tags( $oblique_post->post_content ), 15, '…' );
-		}
+		// Shortcodes are removed, not run; tags become spaces so words stay apart.
+		$oblique_text = strip_shortcodes( excerpt_remove_blocks( $oblique_source ) );
+		$oblique_text = wp_strip_all_tags( preg_replace( '/<[^>]+>/', ' ', $oblique_text ) );
 
-		return '';
+		return wp_trim_words( $oblique_text, 15, '…' );
+	}
+
+	/**
+	 * WooCommerce cart, checkout and account pages.
+	 *
+	 * @return int[]
+	 */
+	private static function oblique_utility_page_ids() {
+		if ( ! function_exists( 'wc_get_page_id' ) ) {
+			return array();
+		}
+		$oblique_ids = array();
+		foreach ( array( 'cart', 'checkout', 'myaccount' ) as $oblique_page ) {
+			$oblique_id = (int) wc_get_page_id( $oblique_page );
+			if ( $oblique_id > 0 ) {
+				$oblique_ids[] = $oblique_id;
+			}
+		}
+		return $oblique_ids;
 	}
 }

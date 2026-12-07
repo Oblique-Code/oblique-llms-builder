@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'release/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php-syntax:
+    name: PHP ${{ matrix.php }} syntax
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: none
+      - name: Lint every PHP file
+        run: |
+          find . -name '*.php' -not -path './vendor/*' -not -path './build/*' -print0 \
+            | xargs -0 -n1 php -l > /dev/null
+
+  coding-standards:
+    name: Coding standards (WPCS, PHP 7.4+ compatibility)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: composer
+      - run: composer install --no-interaction --no-progress
+      - run: composer lint
+
+  javascript:
+    name: JavaScript syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node --check assets/js/oblique-llms-admin.js
+
+  integration:
+    name: Integration (WordPress ${{ matrix.wp }}, PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Oldest WordPress the SQLite test database supports, on the oldest PHP the plugin supports.
+          - wp: '6.4'
+            php: '7.4'
+          - wp: latest
+            php: '8.3'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          extensions: pdo_sqlite, sqlite3, mbstring
+          tools: wp-cli
+      - name: Run integration tests
+        run: bash tests/integration/run.sh ${{ matrix.wp }}
+
+  plugin-check:
+    name: WordPress Plugin Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the plugin as it is shipped
+        run: bash bin/build-zip.sh
+      - uses: wordpress/plugin-check-action@v1
+        with:
+          build-dir: build/oblique-llms-builder
+
+  build:
+    name: Build zip
+    runs-on: ubuntu-latest
+    needs: [php-syntax, coding-standards, javascript, integration, plugin-check]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (fails if the plugin header and readme.txt Stable tag differ)
+        run: bash bin/build-zip.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oblique-llms-builder
+          path: build/oblique-llms-builder-*.zip
+          if-no-files-found: error

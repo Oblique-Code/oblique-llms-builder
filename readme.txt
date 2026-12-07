@@ -20,19 +20,22 @@ Oblique LLMs.txt Builder creates that file for you inside WordPress, with a visu
 
 = Features =
 
-* **Drag-and-drop builder.** Add sections, then reorder sections and links with drag handles.
-* **Live preview.** See the exact Markdown your visitors' AI tools will read while you edit.
+* **Drag-and-drop builder.** Add sections and links, then reorder them by dragging or with the arrow keys.
+* **Live preview.** See the exact Markdown AI tools will read while you edit, and copy it with one click.
 * **Priorities.** Mark each section High, Medium or Low. High-priority sections are listed first.
-* **Auto-generate from your content.** Build sections from any public post type, taxonomy, monthly archive or author page in one click. Post excerpts become link summaries.
-* **Exclude what doesn't belong.** Search posts by title and leave them out. Excluded posts show as removable tags.
-* **Append or replace.** Add generated sections to what you have, or start fresh. Sections with the same title merge and duplicate URLs are skipped.
-* **Sitemap import.** Import up to 50 URLs from your own XML sitemap or sitemap index.
+* **Auto Generate from your content.** Build sections from your pages, posts, products and other public content, plus categories, tags, monthly archives and author pages. Post excerpts become link summaries.
+* **Choose exactly what goes in.** Open any content type to untick the pages you want to leave out, and see how many sections and links you'll get before you add them.
+* **Keep or replace.** Add generated sections to what you have, or start fresh. Sections with the same name are refreshed and duplicate links are skipped.
+* **Sitemap import.** Import up to 50 links from your own XML sitemap or sitemap index.
+* **Safe editing.** An unsaved-changes indicator, Ctrl+S / Cmd+S to save, a warning before you leave with unsaved work, and Undo when you remove a section.
 * **Served automatically.** The file is served at `/llms.txt` through WordPress rewrite rules. No physical file, no FTP.
 * **llms-full.txt, too.** Optionally publish `/llms-full.txt`: the full text of every page you link, in the same order, so AI tools can read your content without crawling it.
-* **Respects your SEO settings.** Password-protected posts and anything marked noindex in Yoast SEO, Rank Math, All in One SEO, SEOPress or The SEO Framework are left out automatically.
-* **Fast.** Both files are cached and sent with HTTP caching headers. The cache clears when you save, when you edit content, and when you change your site title, address or permalinks.
+* **Only public pages, always.** Every link is checked each time the file is built. Pages that are private, password-protected, drafts, scheduled, trashed or marked noindex are left out, even if they were public when you added them. You see them marked "Not public" in the builder.
+* **Respects your SEO settings.** Anything marked noindex in Yoast SEO, Rank Math, All in One SEO, SEOPress or The SEO Framework is left out, and so are WooCommerce products with Hidden visibility.
+* **Members-only content stays private.** llms-full.txt never includes the text of pages restricted by MemberPress, Paid Memberships Pro, WooCommerce Memberships or Restrict Content Pro.
+* **Fast.** Both files are cached and rebuilt only when something they depend on changes: when you save, when content or its visibility changes, and when you change your site title, address or permalinks.
 * **Private by design.** No external services, no accounts, no tracking. Your content never leaves your site.
-* **Translation-ready** and built to the WordPress coding standards.
+* **Accessible and translation-ready.** Keyboard-friendly, screen-reader labelled, and built to the WordPress coding standards.
 
 = Who it's for =
 
@@ -43,10 +46,10 @@ Oblique LLMs.txt Builder creates that file for you inside WordPress, with a visu
 = How it works =
 
 1. Go to **LLMs.txt** in the WordPress admin menu.
-2. Click **Auto Generate** to start from your content, or **Add Section** to build by hand.
+2. Click **Auto Generate** to start from your content, **Import sitemap**, or **Add section** to build by hand.
 3. Drag sections and links into order, set priorities, and add short summaries.
-4. Optionally switch on **Also publish llms-full.txt**.
-5. Click **Save llms.txt**. Your file is live at `/llms.txt`.
+4. Optionally switch on **Also publish llms-full.txt** under Options.
+5. Click **Save changes**. Your file is live at `/llms.txt`.
 
 = Example output =
 
@@ -64,7 +67,11 @@ Oblique LLMs.txt Builder creates that file for you inside WordPress, with a visu
 
 = Privacy =
 
-This plugin does not send any data to external services and does not use cookies. Sitemap import only fetches sitemaps on your own domain. `llms-full.txt` is off until you switch it on, and only ever contains published, public pages that are already visible to every visitor. Everything you enter is stored in your WordPress database (`wp_options`) and removed when you delete the plugin.
+This plugin does not send any data to external services and does not use cookies. Sitemap import only fetches sitemaps on your own domain.
+
+Both files only ever list pages that every visitor can already see. Each link is checked against the page's current status whenever the file is built, and the files are always built as a logged-out visitor, so nothing only you can see while signed in can end up in them. `llms-full.txt` is off until you switch it on, and never includes members-only text.
+
+Everything you enter is stored in your WordPress database (`wp_options`) and removed when you delete the plugin.
 
 = Open source =
 
@@ -76,7 +83,7 @@ Developed in the open by [Oblique Code](https://obliquecode.com/). Bug reports a
 
 = Trademarks =
 
-Yoast SEO, Rank Math, All in One SEO, SEOPress and The SEO Framework are trademarks of their respective owners. They are named only to describe compatibility: this plugin reads their noindex settings. The llms.txt format is a community proposal published at llmstxt.org. This plugin is an independent implementation and is not affiliated with or endorsed by any of these projects or companies.
+Yoast SEO, Rank Math, All in One SEO, SEOPress, The SEO Framework, WooCommerce, WooCommerce Memberships, MemberPress, Paid Memberships Pro and Restrict Content Pro are trademarks of their respective owners. They are named only to describe compatibility: this plugin reads their noindex, visibility and content-restriction settings. The llms.txt format is a community proposal published at llmstxt.org. This plugin is an independent implementation and is not affiliated with or endorsed by any of these projects or companies.
 
 == Installation ==
 
@@ -125,7 +132,15 @@ A companion file at `/llms-full.txt` with the full text of the pages your llms.t
 
 = Which content is left out automatically? =
 
-Drafts, private and password-protected posts, and posts marked noindex in Yoast SEO, Rank Math, All in One SEO, SEOPress or The SEO Framework. If a page is hidden from search engines, it isn't advertised to AI either. Developers can adjust this with the `oblique_llms_exclude_post` filter.
+Anything a visitor can't see: private, draft, scheduled, trashed and password-protected posts, posts of a content type that is no longer public, WooCommerce products with Hidden visibility, and posts marked noindex in Yoast SEO, Rank Math, All in One SEO, SEOPress or The SEO Framework. If a page is hidden from search engines, it isn't advertised to AI either. Developers can adjust this with the `oblique_llms_exclude_post` filter.
+
+= What if I make a page private after adding it? =
+
+It drops out of llms.txt and llms-full.txt straight away. Every link is checked against the page's current status whenever the file is rebuilt, and the files are rebuilt when a post's status, password, noindex setting or visibility changes. The link stays in the builder, marked "Not public", so it comes back if you publish the page again.
+
+= Is members-only content safe with llms-full.txt? =
+
+Yes. For pages restricted by MemberPress, Paid Memberships Pro, WooCommerce Memberships or Restrict Content Pro, llms-full.txt lists the link and summary but never the page text. Developers using another membership plugin can mark content as restricted with the `oblique_llms_restricted_post` filter.
 
 = Which sitemaps can I import? =
 
@@ -133,7 +148,7 @@ Any XML sitemap or sitemap index on your own domain, such as the WordPress core 
 
 = How many posts can Auto Generate include? =
 
-Up to 200 of the latest published items per post type and 100 terms per taxonomy. You can exclude individual posts before generating.
+Up to 200 of the latest published items per post type and 100 terms per taxonomy. Use **Choose pages** to leave individual items out. Shop pages such as cart, checkout and account are left out for you, and builder templates (such as Elementor templates) aren't selected by default.
 
 = Can I edit generated sections? =
 
@@ -145,7 +160,7 @@ No. There are no external API calls and no accounts. See the Privacy section abo
 
 = Does it work with caching and CDN plugins? =
 
-Yes. The file is sent with a one-hour public cache header. After you save, purge your page cache or CDN if you want the change to appear immediately.
+Yes. The file is sent with a 10-minute public cache header. After you save, purge your page cache or CDN if you want the change to appear immediately.
 
 = Does it work on multisite? =
 
@@ -161,23 +176,25 @@ Yes, please! Report bugs and send pull requests on [GitHub](https://github.com/O
 
 == Screenshots ==
 
-1. The builder: drag-and-drop sections and links with a live Markdown preview.
-2. Auto Generate: build sections from post types, taxonomies, archives and authors, and exclude individual posts.
+1. The builder: sections and links you can drag into order, with priorities and a live preview of the file.
+2. Auto Generate: build sections from your content, choose exactly which pages to include, and see the result before you add it.
 3. The finished llms.txt, served at your domain.
 
 == Changelog ==
 
 = 1.0.0 =
 * Initial release.
-* Visual drag-and-drop builder with live Markdown preview.
+* Visual builder with live preview, copy button, drag-and-drop and keyboard reordering, unsaved-changes tracking and undo.
 * High, Medium and Low section priorities.
-* Auto Generate from public post types, taxonomies, monthly archives and author pages, with post exclusions and append or replace modes.
+* Auto Generate from public content types, taxonomies, monthly archives and author pages, with a page-by-page picker, a live summary, and keep or replace modes.
 * Sitemap and sitemap-index import (same domain only, up to 50 URLs).
 * `/llms.txt` served through rewrite rules, with output caching. Plain-permalink sites are supported at `/?oblique_llms=1`.
 * Optional `/llms-full.txt` with the full text of every linked page.
-* Password-protected and noindex content (Yoast SEO, Rank Math, All in One SEO, SEOPress, The SEO Framework) is left out automatically.
-* Caches clear on save, on content changes, and when site settings change.
-* Warnings for plain permalinks and for a physical llms.txt file that would take priority.
+* Only public pages are ever listed: private, password-protected, unpublished, trashed, noindex and hidden content is left out whenever the file is built, and flagged "Not public" in the builder.
+* Members-only text from MemberPress, Paid Memberships Pro, WooCommerce Memberships and Restrict Content Pro is never included in llms-full.txt.
+* Files are built as a logged-out visitor and sent as plain text with `nosniff` and `noindex` headers.
+* Caches clear on save, on content and visibility changes, and when site settings change.
+* Warnings for plain permalinks, for a physical llms.txt file that would take priority, and for sites that discourage search engines.
 * Fully translatable, including the builder's JavaScript.
 * No external services, no tracking, clean uninstall.
 
