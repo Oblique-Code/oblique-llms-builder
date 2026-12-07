@@ -18,6 +18,7 @@
 		"lint": "phpcs",
 		"lint:fix": "phpcbf",
 		"make-pot": "wp i18n make-pot . languages/oblique-llms-builder.pot --slug=oblique-llms-builder --domain=oblique-llms-builder --exclude=.wordpress-org,vendor,node_modules,build,assets/js/sortable.min.js",
-		"build": "bash bin/build-zip.sh"
+		"build": "bash bin/build-zip.sh",
+		"test": "bash tests/integration/run.sh"
 	}
 }

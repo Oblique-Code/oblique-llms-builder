@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-03T10:26:40+00:00\n"
+"POT-Creation-Date: 2026-12-07T05:48:48+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.10.0\n"
 "X-Domain: oblique-llms-builder\n"
@@ -48,62 +48,58 @@ msgstr ""
 msgid "LLMs.txt"
 msgstr ""
 
-#: includes/class-oblique-llms-admin.php:142
-#: includes/class-oblique-llms-admin.php:187
-#: includes/class-oblique-llms-admin.php:247
-#: includes/class-oblique-llms-admin.php:265
-#: includes/class-oblique-llms-admin.php:288
-#: includes/class-oblique-llms-admin.php:312
+#: includes/class-oblique-llms-admin.php:148
+#: includes/class-oblique-llms-admin.php:213
+#: includes/class-oblique-llms-admin.php:273
+#: includes/class-oblique-llms-admin.php:291
+#: includes/class-oblique-llms-admin.php:314
+#: includes/class-oblique-llms-admin.php:338
 msgid "Unauthorized."
 msgstr ""
 
-#: includes/class-oblique-llms-admin.php:173
-msgid "Saved."
-msgstr ""
-
-#: includes/class-oblique-llms-admin.php:197
+#: includes/class-oblique-llms-admin.php:223
 msgid "Sitemap URL is required."
 msgstr ""
 
-#: includes/class-oblique-llms-admin.php:203
+#: includes/class-oblique-llms-admin.php:229
 msgid "Invalid URL scheme. Only http and https are allowed."
 msgstr ""
 
 #. translators: %s = the site domain.
-#: includes/class-oblique-llms-admin.php:214
+#: includes/class-oblique-llms-admin.php:240
 msgid "Sitemap URL must be on your own domain (%s). Cross-domain imports are not allowed."
 msgstr ""
 
-#: includes/class-oblique-llms-admin.php:224
+#: includes/class-oblique-llms-admin.php:250
 msgid "Invalid sitemap URL. Only .xml files are accepted."
 msgstr ""
 
-#: includes/class-oblique-llms-admin.php:253
+#: includes/class-oblique-llms-admin.php:279
 msgid "Reset complete."
 msgstr ""
 
-#: includes/class-oblique-llms-admin.php:294
+#: includes/class-oblique-llms-admin.php:320
 msgid "Post type is required."
 msgstr ""
 
-#: includes/class-oblique-llms-admin.php:339
+#: includes/class-oblique-llms-admin.php:365
 msgid "Please select at least one content type."
 msgstr ""
 
-#: includes/class-oblique-llms-admin.php:346
+#: includes/class-oblique-llms-admin.php:372
 msgid "No content found matching your selection."
 msgstr ""
 
-#: includes/class-oblique-llms-autogen.php:420
+#: includes/class-oblique-llms-autogen.php:554
 msgid "Archives"
 msgstr ""
 
 #. translators: %d = number of posts.
-#: includes/class-oblique-llms-autogen.php:447
+#: includes/class-oblique-llms-autogen.php:581
 msgid "%d published posts"
 msgstr ""
 
-#: includes/class-oblique-llms-autogen.php:459
+#: includes/class-oblique-llms-autogen.php:593
 msgid "Authors"
 msgstr ""
 
@@ -149,9 +145,9 @@ msgid "(opens in a new tab)"
 msgstr ""
 
 #: views/admin-page.php:35
-#: assets/js/oblique-llms-admin.js:209
-#: assets/js/oblique-llms-admin.js:213
-#: assets/js/oblique-llms-admin.js:218
+#: assets/js/oblique-llms-admin.js:232
+#: assets/js/oblique-llms-admin.js:236
+#: assets/js/oblique-llms-admin.js:241
 msgid "Save changes"
 msgstr ""
 
@@ -159,191 +155,200 @@ msgstr ""
 msgid "A physical llms.txt file exists in your site root. Your web server serves that file instead of the one built here. Delete or rename it to use this builder."
 msgstr ""
 
-#. translators: 1: URL where the file is served, 2: link to the Permalinks settings screen.
+#. translators: %s: link to the Reading settings screen.
 #: views/admin-page.php:55
+msgid "Your site asks search engines not to index it, but llms.txt is still public for AI assistants. If the site is not ready to be found, remove all sections or deactivate this plugin. Change this in %s."
+msgstr ""
+
+#: views/admin-page.php:56
+msgid "Settings → Reading"
+msgstr ""
+
+#. translators: 1: URL where the file is served, 2: link to the Permalinks settings screen.
+#: views/admin-page.php:69
 msgid "Your site uses plain permalinks, so the file is served at %1$s. To serve it at /llms.txt, choose any other structure in %2$s."
 msgstr ""
 
-#: views/admin-page.php:57
+#: views/admin-page.php:71
 msgid "Settings → Permalinks"
 msgstr ""
 
-#: views/admin-page.php:72
+#: views/admin-page.php:86
 msgid "About your site"
 msgstr ""
 
-#: views/admin-page.php:73
+#: views/admin-page.php:87
 msgid "The first lines AI assistants read: who you are and what the site is for."
 msgstr ""
 
-#: views/admin-page.php:77
+#: views/admin-page.php:91
 msgid "Site name"
 msgstr ""
 
-#: views/admin-page.php:81
+#: views/admin-page.php:95
 msgid "Short description"
 msgstr ""
 
-#: views/admin-page.php:83
+#: views/admin-page.php:97
 msgid "One or two plain sentences work best."
 msgstr ""
 
-#: views/admin-page.php:92
+#: views/admin-page.php:106
 msgid "Sections"
 msgstr ""
 
-#: views/admin-page.php:95
+#: views/admin-page.php:109
 msgid "Group the pages that matter most. High-priority sections are listed first. Drag to reorder."
 msgstr ""
 
-#: views/admin-page.php:99
-#: views/admin-page.php:123
-#: views/admin-page.php:190
+#: views/admin-page.php:113
+#: views/admin-page.php:137
+#: views/admin-page.php:204
 msgid "Auto Generate"
 msgstr ""
 
-#: views/admin-page.php:102
-#: views/admin-page.php:124
+#: views/admin-page.php:116
+#: views/admin-page.php:138
 msgid "Import sitemap"
 msgstr ""
 
-#: views/admin-page.php:108
+#: views/admin-page.php:122
 msgid "Sitemap URL"
 msgstr ""
 
-#: views/admin-page.php:111
-#: assets/js/oblique-llms-admin.js:432
+#: views/admin-page.php:125
+#: assets/js/oblique-llms-admin.js:455
 msgid "Import"
 msgstr ""
 
-#: views/admin-page.php:113
+#: views/admin-page.php:127
 msgid "A sitemap, sub-sitemap (such as post-sitemap.xml) or sitemap index on this site. Up to 50 links are added as a new section."
 msgstr ""
 
-#: views/admin-page.php:120
+#: views/admin-page.php:134
 msgid "Start your llms.txt"
 msgstr ""
 
-#: views/admin-page.php:121
+#: views/admin-page.php:135
 msgid "The quickest start is Auto Generate: it builds sections from your pages, posts and categories. You can edit everything afterwards."
 msgstr ""
 
-#: views/admin-page.php:125
+#: views/admin-page.php:139
 msgid "Add a section by hand"
 msgstr ""
 
-#: views/admin-page.php:130
+#: views/admin-page.php:144
 msgid "Add section"
 msgstr ""
 
-#: views/admin-page.php:137
+#: views/admin-page.php:151
 msgid "Options"
 msgstr ""
 
-#: views/admin-page.php:143
+#: views/admin-page.php:157
 msgid "Also publish llms-full.txt"
 msgstr ""
 
 #. translators: %s: URL of the llms-full.txt file.
-#: views/admin-page.php:148
+#: views/admin-page.php:162
 msgid "The full text of every linked page, at %s. Password-protected and noindex pages are left out."
 msgstr ""
 
-#: views/admin-page.php:157
+#: views/admin-page.php:171
 msgid "Start over"
 msgstr ""
 
-#: views/admin-page.php:158
+#: views/admin-page.php:172
 msgid "Removes every section and link. Your site name and description stay."
 msgstr ""
 
-#: views/admin-page.php:160
+#: views/admin-page.php:174
 msgid "Remove all sections"
 msgstr ""
 
-#: views/admin-page.php:170
+#: views/admin-page.php:184
 msgid "Preview"
 msgstr ""
 
-#: views/admin-page.php:174
-#: assets/js/oblique-llms-admin.js:460
+#: views/admin-page.php:188
+#: assets/js/oblique-llms-admin.js:483
 msgid "Copy"
 msgstr ""
 
-#: views/admin-page.php:178
+#: views/admin-page.php:192
 msgid "llms.txt preview"
 msgstr ""
 
-#: views/admin-page.php:179
+#: views/admin-page.php:193
 msgid "Exactly what AI assistants will read once you save."
 msgstr ""
 
-#: views/admin-page.php:191
+#: views/admin-page.php:205
 msgid "Choose what to include. Each choice becomes a section you can edit."
 msgstr ""
 
-#: views/admin-page.php:193
+#: views/admin-page.php:207
 msgid "Close"
 msgstr ""
 
-#: views/admin-page.php:202
+#: views/admin-page.php:216
 msgid "Loading your content…"
 msgstr ""
 
-#: views/admin-page.php:208
+#: views/admin-page.php:222
 msgid "Content"
 msgstr ""
 
-#: views/admin-page.php:209
+#: views/admin-page.php:223
 msgid "Every published item is included. Use “Choose pages” to leave some out."
 msgstr ""
 
-#: views/admin-page.php:214
+#: views/admin-page.php:228
 msgid "Groupings"
 msgstr ""
 
-#: views/admin-page.php:214
+#: views/admin-page.php:228
 msgid "optional"
 msgstr ""
 
-#: views/admin-page.php:219
+#: views/admin-page.php:233
 msgid "Monthly archives"
 msgstr ""
 
-#: views/admin-page.php:219
+#: views/admin-page.php:233
 msgid "Date-based archive pages"
 msgstr ""
 
-#: views/admin-page.php:223
+#: views/admin-page.php:237
 msgid "Author pages"
 msgstr ""
 
-#: views/admin-page.php:229
+#: views/admin-page.php:243
 msgid "Your current sections"
 msgstr ""
 
-#: views/admin-page.php:233
+#: views/admin-page.php:247
 msgid "Keep them"
 msgstr ""
 
-#: views/admin-page.php:233
+#: views/admin-page.php:247
 msgid "Add the new sections. Sections with the same name are refreshed."
 msgstr ""
 
-#: views/admin-page.php:237
+#: views/admin-page.php:251
 msgid "Replace them"
 msgstr ""
 
-#: views/admin-page.php:237
+#: views/admin-page.php:251
 msgid "Start fresh with only the generated sections."
 msgstr ""
 
-#: views/admin-page.php:248
+#: views/admin-page.php:262
 msgid "Cancel"
 msgstr ""
 
-#: views/admin-page.php:249
-#: assets/js/oblique-llms-admin.js:720
+#: views/admin-page.php:263
+#: assets/js/oblique-llms-admin.js:743
 msgid "Generate sections"
 msgstr ""
 
@@ -359,325 +364,336 @@ msgstr ""
 msgid "Low"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:58
+#: assets/js/oblique-llms-admin.js:65
 msgid "Reorder section. Use the arrow keys to move it."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:59
+#: assets/js/oblique-llms-admin.js:66
 msgid "Section name"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:60
+#: assets/js/oblique-llms-admin.js:67
 msgid "Priority"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:61
-#: assets/js/oblique-llms-admin.js:297
+#: assets/js/oblique-llms-admin.js:68
+#: assets/js/oblique-llms-admin.js:320
 msgid "Collapse section"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:62
+#: assets/js/oblique-llms-admin.js:69
 msgid "Remove section"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:67
+#: assets/js/oblique-llms-admin.js:74
 msgid "Add link"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:75
+#: assets/js/oblique-llms-admin.js:82
 msgid "Reorder link. Use the arrow keys to move it."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:77
+#: assets/js/oblique-llms-admin.js:84
 msgid "Link text, e.g. Pricing"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:77
+#: assets/js/oblique-llms-admin.js:84
 msgid "Link text"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:78
+#: assets/js/oblique-llms-admin.js:85
 msgid "URL"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:79
+#: assets/js/oblique-llms-admin.js:86
 msgid "What this page is about (optional)"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:79
+#: assets/js/oblique-llms-admin.js:86
 msgid "Description (optional)"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:81
+#: assets/js/oblique-llms-admin.js:87
+msgid "Not public: this page is private, password-protected, unpublished or set to noindex, so it is left out of llms.txt."
+msgstr ""
+
+#: assets/js/oblique-llms-admin.js:89
 msgid "Remove link"
 msgstr ""
 
 #. translators: 1: number of sections, 2: number of links.
-#: assets/js/oblique-llms-admin.js:142
+#: assets/js/oblique-llms-admin.js:157
 msgid "%1$s · %2$s"
 msgstr ""
 
 #. translators: %d: number of sections.
-#: assets/js/oblique-llms-admin.js:144
-#: assets/js/oblique-llms-admin.js:724
+#: assets/js/oblique-llms-admin.js:159
+#: assets/js/oblique-llms-admin.js:747
 msgid "%d section"
 msgid_plural "%d sections"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of links.
-#: assets/js/oblique-llms-admin.js:146
-#: assets/js/oblique-llms-admin.js:156
-#: assets/js/oblique-llms-admin.js:726
+#: assets/js/oblique-llms-admin.js:161
+#: assets/js/oblique-llms-admin.js:171
+#: assets/js/oblique-llms-admin.js:749
 msgid "%d link"
 msgid_plural "%d links"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/oblique-llms-admin.js:165
+#: assets/js/oblique-llms-admin.js:180
 msgid "Unsaved changes"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:186
+#: assets/js/oblique-llms-admin.js:201
 msgid "One of the links has a URL that isn’t valid. Fix it, then save."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:193
+#: assets/js/oblique-llms-admin.js:208
 msgid "Saving…"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:205
+#. translators: %d: number of links left out.
+#: assets/js/oblique-llms-admin.js:224
+msgid "%d saved link points to a page that is not public, so it is left out of llms.txt."
+msgid_plural "%d saved links point to pages that are not public, so they are left out of llms.txt."
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/js/oblique-llms-admin.js:228
 msgid "All changes saved"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:206
+#: assets/js/oblique-llms-admin.js:229
 msgid "Saved"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:208
+#: assets/js/oblique-llms-admin.js:231
 msgid "Could not save. Please try again."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:212
+#: assets/js/oblique-llms-admin.js:235
 msgid "Could not save: the connection to your site failed. Your changes are still here; try again."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:247
+#: assets/js/oblique-llms-admin.js:270
 msgid "Dismiss this notice"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:272
+#: assets/js/oblique-llms-admin.js:295
 msgid "Untitled section"
 msgstr ""
 
 #. translators: %s: section name.
-#: assets/js/oblique-llms-admin.js:276
+#: assets/js/oblique-llms-admin.js:299
 msgid "Removed “%s”."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:277
+#: assets/js/oblique-llms-admin.js:300
 msgid "Undo"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:297
+#: assets/js/oblique-llms-admin.js:320
 msgid "Expand section"
 msgstr ""
 
 #. translators: 1: new position, 2: total number.
-#: assets/js/oblique-llms-admin.js:326
+#: assets/js/oblique-llms-admin.js:349
 msgid "Moved to position %1$d of %2$d"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:393
+#: assets/js/oblique-llms-admin.js:416
 msgid "Enter a full sitemap URL, starting with https://."
 msgstr ""
 
 #. translators: %s: the site's domain name.
-#: assets/js/oblique-llms-admin.js:397
+#: assets/js/oblique-llms-admin.js:420
 msgid "The sitemap must be on this site (%s)."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:398
+#: assets/js/oblique-llms-admin.js:421
 msgid "That doesn’t look like a sitemap. Sitemap URLs end in .xml."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:402
+#: assets/js/oblique-llms-admin.js:425
 msgid "Importing…"
 msgstr ""
 
 #. translators: %s: sitemap file name without the .xml extension.
-#: assets/js/oblique-llms-admin.js:412
+#: assets/js/oblique-llms-admin.js:435
 msgid "Imported: %s"
 msgstr ""
 
 #. translators: %d: number of links added.
-#: assets/js/oblique-llms-admin.js:421
+#: assets/js/oblique-llms-admin.js:444
 msgid "Added %d link from the sitemap. Review it, then save."
 msgid_plural "Added %d links from the sitemap. Review them, then save."
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/oblique-llms-admin.js:422
+#: assets/js/oblique-llms-admin.js:445
 msgid "Every link in that sitemap is already listed."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:424
+#: assets/js/oblique-llms-admin.js:447
 msgid "That sitemap has no links."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:426
+#: assets/js/oblique-llms-admin.js:449
 msgid "Import failed."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:429
+#: assets/js/oblique-llms-admin.js:452
 msgid "Import failed: the connection to your site failed."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:440
+#: assets/js/oblique-llms-admin.js:463
 msgid "Remove every section and link? This can’t be undone."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:443
+#: assets/js/oblique-llms-admin.js:466
 msgid "Could not remove the sections."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:449
+#: assets/js/oblique-llms-admin.js:472
 msgid "All sections removed."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:451
+#: assets/js/oblique-llms-admin.js:474
 msgid "Could not remove the sections: the connection to your site failed."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:458
+#: assets/js/oblique-llms-admin.js:481
 msgid "Copied"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:464
-#: assets/js/oblique-llms-admin.js:477
+#: assets/js/oblique-llms-admin.js:487
+#: assets/js/oblique-llms-admin.js:500
 msgid "Could not copy. Select the preview and copy it instead."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:575
+#: assets/js/oblique-llms-admin.js:598
 msgid "Could not load your content."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:586
+#: assets/js/oblique-llms-admin.js:609
 msgid "Could not load your content: the connection to your site failed."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:608
-#: assets/js/oblique-llms-admin.js:661
+#: assets/js/oblique-llms-admin.js:631
+#: assets/js/oblique-llms-admin.js:684
 msgid "Choose pages"
 msgstr ""
 
 #. translators: %d: number of terms.
-#: assets/js/oblique-llms-admin.js:621
+#: assets/js/oblique-llms-admin.js:644
 msgid "%d term"
 msgid_plural "%d terms"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of authors.
-#: assets/js/oblique-llms-admin.js:624
+#: assets/js/oblique-llms-admin.js:647
 msgid "%d author"
 msgid_plural "%d authors"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of published items.
-#: assets/js/oblique-llms-admin.js:642
+#: assets/js/oblique-llms-admin.js:665
 msgid "%d published · usually not needed"
 msgid_plural "%d published · usually not needed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/oblique-llms-admin.js:644
+#: assets/js/oblique-llms-admin.js:667
 msgid "Nothing published yet"
 msgstr ""
 
 #. translators: 1: number included, 2: number published.
-#: assets/js/oblique-llms-admin.js:647
+#: assets/js/oblique-llms-admin.js:670
 msgid "%1$d of %2$d included"
 msgstr ""
 
 #. translators: %d: number of published items.
-#: assets/js/oblique-llms-admin.js:650
+#: assets/js/oblique-llms-admin.js:673
 msgid "%d published"
 msgid_plural "%d published"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/oblique-llms-admin.js:661
+#: assets/js/oblique-llms-admin.js:684
 msgid "Done"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:671
+#: assets/js/oblique-llms-admin.js:694
 msgid "Loading…"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:676
+#: assets/js/oblique-llms-admin.js:699
 msgid "Could not load the list."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:687
+#: assets/js/oblique-llms-admin.js:710
 msgid "Filter by title"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:688
+#: assets/js/oblique-llms-admin.js:711
 msgid "Filter by title…"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:690
+#: assets/js/oblique-llms-admin.js:713
 msgid "Select all"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:691
+#: assets/js/oblique-llms-admin.js:714
 msgid "Select none"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:693
+#: assets/js/oblique-llms-admin.js:716
 msgid "Pages to include"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:698
+#: assets/js/oblique-llms-admin.js:721
 msgid "(no title)"
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:700
+#: assets/js/oblique-llms-admin.js:723
 msgid "Nothing published yet."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:719
+#: assets/js/oblique-llms-admin.js:742
 msgid "Choose at least one thing to include."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:727
+#: assets/js/oblique-llms-admin.js:750
 msgid "plus groupings"
 msgstr ""
 
 #. translators: %d: number of sections.
-#: assets/js/oblique-llms-admin.js:729
+#: assets/js/oblique-llms-admin.js:752
 msgid "Add %d section"
 msgid_plural "Add %d sections"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/oblique-llms-admin.js:748
+#: assets/js/oblique-llms-admin.js:771
 msgid "Generating…"
 msgstr ""
 
 #. translators: %d: number of sections generated.
-#: assets/js/oblique-llms-admin.js:776
+#: assets/js/oblique-llms-admin.js:799
 msgid "Added %d section. Review it, then save."
 msgid_plural "Added %d sections. Review them, then save."
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/oblique-llms-admin.js:778
+#: assets/js/oblique-llms-admin.js:801
 msgid "Nothing matched your choices."
 msgstr ""
 
-#: assets/js/oblique-llms-admin.js:782
+#: assets/js/oblique-llms-admin.js:805
 msgid "Could not generate: the connection to your site failed."
 msgstr ""

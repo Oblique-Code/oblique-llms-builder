@@ -46,6 +46,20 @@ $oblique_llms_full_url = Oblique_Llms_Endpoint::oblique_url( 'full' );
 		</div>
 	<?php endif; ?>
 
+	<?php if ( '0' === (string) get_option( 'blog_public' ) ) : ?>
+		<div class="notice notice-warning inline">
+			<p>
+				<?php
+				printf(
+					/* translators: %s: link to the Reading settings screen. */
+					esc_html__( 'Your site asks search engines not to index it, but llms.txt is still public for AI assistants. If the site is not ready to be found, remove all sections or deactivate this plugin. Change this in %s.', 'oblique-llms-builder' ),
+					'<a href="' . esc_url( admin_url( 'options-reading.php' ) ) . '">' . esc_html__( 'Settings → Reading', 'oblique-llms-builder' ) . '</a>'
+				);
+				?>
+			</p>
+		</div>
+	<?php endif; ?>
+
 	<?php if ( ! get_option( 'permalink_structure' ) ) : ?>
 		<div class="notice notice-info inline">
 			<p>

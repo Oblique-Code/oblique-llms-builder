@@ -26,6 +26,13 @@ const Builder = {
 
 	dirty: false,
 	saving: false,
+	// Saved links the served file leaves out: the page is private, protected,
+	// unpublished, noindex or hidden. Reported by the server on load and on save.
+	hidden: new Set( vars.hidden || [] ),
+
+	isHidden( url ) {
+		return this.hidden.has( String( url || '' ).trim() );
+	},
 
 	init() {
 		this.renderSections( vars.sections || [] );
@@ -77,6 +84,7 @@ const Builder = {
 			+ '<input type="text" class="oblique-llms-item__label" value="' + esc( item.label ) + '" placeholder="' + esc( __( 'Link text, e.g. Pricing', 'oblique-llms-builder' ) ) + '" aria-label="' + esc( __( 'Link text', 'oblique-llms-builder' ) ) + '" />'
 			+ '<input type="url" class="oblique-llms-item__url" value="' + esc( item.url ) + '" placeholder="https://" aria-label="' + esc( __( 'URL', 'oblique-llms-builder' ) ) + '" spellcheck="false" />'
 			+ '<input type="text" class="oblique-llms-item__summary" value="' + esc( item.summary ) + '" placeholder="' + esc( __( 'What this page is about (optional)', 'oblique-llms-builder' ) ) + '" aria-label="' + esc( __( 'Description (optional)', 'oblique-llms-builder' ) ) + '" />'
+			+ '<p class="oblique-llms-item__hidden" hidden><span class="dashicons dashicons-hidden" aria-hidden="true"></span>' + esc( __( 'Not public: this page is private, password-protected, unpublished or set to noindex, so it is left out of llms.txt.', 'oblique-llms-builder' ) ) + '</p>'
 			+ '</div>'
 			+ '<button type="button" class="oblique-llms-icon-button oblique-llms-item__remove" aria-label="' + esc( __( 'Remove link', 'oblique-llms-builder' ) ) + '"><span class="dashicons dashicons-no-alt" aria-hidden="true"></span></button>'
 			+ '</div>';
@@ -123,7 +131,7 @@ const Builder = {
 			if ( ! line( section.title ) ) return;
 			md += '## ' + line( section.title ) + '\n';
 			section.items.forEach( ( item ) => {
-				if ( ! String( item.url || '' ).trim() ) return;
+				if ( ! String( item.url || '' ).trim() || this.isHidden( item.url ) ) return;
 				const summary = line( item.summary );
 				md += '- [' + linkText( item.label || item.url ) + '](' + linkUrl( item.url ) + ')' + ( summary ? ': ' + summary : '' ) + '\n';
 			} );
@@ -137,7 +145,14 @@ const Builder = {
 		const sections = this.collect();
 		$( '#oblique-preview' ).textContent = this.markdown( sections );
 
-		const links = sections.reduce( ( total, section ) => total + section.items.filter( ( item ) => item.url.trim() ).length, 0 );
+		const links = sections.reduce( ( total, section ) => total + section.items.filter( ( item ) => item.url.trim() && ! this.isHidden( item.url ) ).length, 0 );
+
+		// Mark links the served file leaves out.
+		$$( '.oblique-llms-item' ).forEach( ( itemEl ) => {
+			const hidden = this.isHidden( $( '.oblique-llms-item__url', itemEl ).value );
+			itemEl.classList.toggle( 'is-hidden', hidden );
+			$( '.oblique-llms-item__hidden', itemEl ).hidden = ! hidden;
+		} );
 		/* translators: 1: number of sections, 2: number of links. */
 		$( '#oblique-preview-stats' ).textContent = sprintf( __( '%1$s · %2$s', 'oblique-llms-builder' ),
 			/* translators: %d: number of sections. */
@@ -201,6 +216,14 @@ const Builder = {
 			full_enabled: $( '#oblique-full-enabled' ).checked ? '1' : '0',
 		} ).done( ( res ) => {
 			if ( res && res.success ) {
+				if ( res.data && Array.isArray( res.data.hidden ) ) {
+					this.hidden = new Set( res.data.hidden );
+					this.refresh();
+					if ( this.hidden.size ) {
+						/* translators: %d: number of links left out. */
+						this.notice( 'warning', sprintf( _n( '%d saved link points to a page that is not public, so it is left out of llms.txt.', '%d saved links point to pages that are not public, so they are left out of llms.txt.', this.hidden.size, 'oblique-llms-builder' ), this.hidden.size ) );
+					}
+				}
 				this.setDirty( false );
 				$( '#oblique-save-status' ).textContent = __( 'All changes saved', 'oblique-llms-builder' );
 				this.setSaveLabel( __( 'Saved', 'oblique-llms-builder' ), 'yes' );

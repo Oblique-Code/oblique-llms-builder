@@ -659,6 +659,29 @@ body.oblique-llms-screen .oblique-llms-wrap .button .dashicons {
 	font-size: 13px;
 }
 
+.oblique-llms-item__hidden {
+	display: flex;
+	grid-column: 1 / -1;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	color: var(--ollms-warn);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.oblique-llms-item__hidden .dashicons {
+	width: 16px;
+	height: 16px;
+	font-size: 16px;
+}
+
+.oblique-llms-item.is-hidden .oblique-llms-item__label,
+.oblique-llms-item.is-hidden .oblique-llms-item__url {
+	color: var(--ollms-subtle);
+	text-decoration: line-through;
+}
+
 .oblique-llms-add-item {
 	display: inline-flex;
 	align-items: center;

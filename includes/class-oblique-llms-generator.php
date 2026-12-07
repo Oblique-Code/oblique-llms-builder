@@ -71,7 +71,9 @@ class Oblique_Llms_Generator {
 					// llms.txt is served as text/plain Markdown, so values are written
 					// as text (sanitized on save), never HTML-escaped: "&" must stay "&".
 					$oblique_url = esc_url_raw( isset( $oblique_item['url'] ) ? $oblique_item['url'] : '' );
-					if ( '' === $oblique_url ) {
+					// Pages that are private, protected, unpublished or noindex now are
+					// left out, whatever their status was when the link was saved.
+					if ( '' === $oblique_url || Oblique_Llms_Autogen::oblique_is_hidden_url( $oblique_url ) ) {
 						continue;
 					}
 					$oblique_label   = self::oblique_link_text( isset( $oblique_item['label'] ) && '' !== $oblique_item['label'] ? $oblique_item['label'] : $oblique_url );
@@ -126,7 +128,6 @@ class Oblique_Llms_Generator {
 		}
 		$oblique_output .= "\n";
 
-		$oblique_host = wp_parse_url( home_url(), PHP_URL_HOST );
 		$oblique_seen = array();
 
 		foreach ( $oblique_sections as $oblique_section ) {
@@ -146,11 +147,13 @@ class Oblique_Llms_Generator {
 				$oblique_link  = '[' . $oblique_label . '](' . str_replace( array( ' ', '(', ')' ), array( '%20', '%28', '%29' ), $oblique_url ) . ')';
 
 				// Only pages and posts on this site have a body we can include.
-				$oblique_post_id = 0;
-				if ( strtolower( (string) wp_parse_url( $oblique_url, PHP_URL_HOST ) ) === strtolower( (string) $oblique_host ) ) {
-					$oblique_post_id = url_to_postid( $oblique_url );
+				$oblique_post = Oblique_Llms_Autogen::oblique_url_post( $oblique_url );
+				if ( $oblique_post && Oblique_Llms_Autogen::oblique_is_excluded_post( $oblique_post ) ) {
+					// Not public now: neither the link nor its summary is listed.
+					continue;
 				}
-				if ( ! $oblique_post_id || isset( $oblique_seen[ $oblique_post_id ] ) || Oblique_Llms_Autogen::oblique_is_excluded_post( $oblique_post_id ) ) {
+				$oblique_post_id = $oblique_post ? (int) $oblique_post->ID : 0;
+				if ( ! $oblique_post_id || isset( $oblique_seen[ $oblique_post_id ] ) ) {
 					$oblique_summary = self::oblique_line( isset( $oblique_item['summary'] ) ? $oblique_item['summary'] : '' );
 					$oblique_output .= '- ' . $oblique_link . ( '' !== $oblique_summary ? ': ' . $oblique_summary : '' ) . "\n\n";
 					continue;
@@ -158,7 +161,8 @@ class Oblique_Llms_Generator {
 				$oblique_seen[ $oblique_post_id ] = true;
 
 				$oblique_output .= '### ' . $oblique_link . "\n\n";
-				$oblique_body    = self::oblique_post_text( get_post( $oblique_post_id ) );
+				// Members-only content: the link and summary, never the body.
+				$oblique_body    = Oblique_Llms_Autogen::oblique_is_restricted_post( $oblique_post ) ? '' : self::oblique_post_text( $oblique_post );
 				$oblique_output .= ( '' !== $oblique_body ? $oblique_body : self::oblique_line( isset( $oblique_item['summary'] ) ? $oblique_item['summary'] : '' ) ) . "\n\n";
 			}
 		}
@@ -263,12 +267,43 @@ class Oblique_Llms_Generator {
 	}
 
 	/**
-	 * The llms-full.txt output contains post bodies, so any content change invalidates it.
+	 * Content changed: both files may list a post that is no longer public (or
+	 * llms-full.txt may hold an old body), so both are rebuilt on the next request.
 	 *
 	 * @return void
 	 */
 	public static function oblique_clear_full_cache() {
+		delete_option( 'oblique_llms_cache' );
 		delete_option( 'oblique_llms_full_cache' );
+	}
+
+	/**
+	 * A post's noindex setting changed in an SEO plugin.
+	 *
+	 * @param int    $oblique_meta_id  Meta ID (unused).
+	 * @param int    $oblique_post_id  Post ID (unused).
+	 * @param string $oblique_meta_key Meta key.
+	 * @return void
+	 */
+	public static function oblique_clear_cache_on_meta( $oblique_meta_id, $oblique_post_id, $oblique_meta_key ) {
+		if ( in_array( $oblique_meta_key, array( '_yoast_wpseo_meta-robots-noindex', 'rank_math_robots', '_seopress_robots_index', '_genesis_noindex' ), true ) ) {
+			self::oblique_clear_full_cache();
+		}
+	}
+
+	/**
+	 * A WooCommerce product's catalog visibility changed.
+	 *
+	 * @param int    $oblique_object_id Object ID (unused).
+	 * @param array  $oblique_terms     Terms (unused).
+	 * @param array  $oblique_tt_ids    Term taxonomy IDs (unused).
+	 * @param string $oblique_taxonomy  Taxonomy.
+	 * @return void
+	 */
+	public static function oblique_clear_cache_on_terms( $oblique_object_id, $oblique_terms, $oblique_tt_ids, $oblique_taxonomy ) {
+		if ( 'product_visibility' === $oblique_taxonomy ) {
+			self::oblique_clear_full_cache();
+		}
 	}
 }
 
@@ -277,7 +312,14 @@ foreach ( array( 'blogname', 'blogdescription', 'home', 'siteurl', 'permalink_st
 }
 unset( $oblique_llms_watched_option );
 
-foreach ( array( 'save_post', 'deleted_post', 'trashed_post' ) as $oblique_llms_content_hook ) {
+foreach ( array( 'save_post', 'transition_post_status', 'deleted_post', 'trashed_post', 'untrashed_post' ) as $oblique_llms_content_hook ) {
 	add_action( $oblique_llms_content_hook, array( 'Oblique_Llms_Generator', 'oblique_clear_full_cache' ) );
 }
 unset( $oblique_llms_content_hook );
+
+foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $oblique_llms_meta_hook ) {
+	add_action( $oblique_llms_meta_hook, array( 'Oblique_Llms_Generator', 'oblique_clear_cache_on_meta' ), 10, 3 );
+}
+unset( $oblique_llms_meta_hook );
+
+add_action( 'set_object_terms', array( 'Oblique_Llms_Generator', 'oblique_clear_cache_on_terms' ), 10, 4 );

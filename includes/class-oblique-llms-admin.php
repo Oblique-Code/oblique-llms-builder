@@ -67,6 +67,11 @@ class Oblique_Llms_Admin {
 			return;
 		}
 
+		$oblique_sections = json_decode( get_option( 'oblique_llms_sections', '[]' ), true );
+		if ( ! is_array( $oblique_sections ) ) {
+			$oblique_sections = array();
+		}
+
 		wp_enqueue_script(
 			'oblique-llms-sortable',
 			OBLIQUE_LLMS_URL . 'assets/js/sortable.min.js',
@@ -89,7 +94,8 @@ class Oblique_Llms_Admin {
 			array(
 				'ajax_url'   => admin_url( 'admin-ajax.php' ),
 				'nonce'      => wp_create_nonce( 'oblique_llms_nonce' ),
-				'sections'   => json_decode( get_option( 'oblique_llms_sections', '[]' ), true ),
+				'sections'   => $oblique_sections,
+				'hidden'     => self::oblique_hidden_urls( $oblique_sections ),
 				'site_title' => get_option( 'oblique_llms_site_title', get_bloginfo( 'name' ) ),
 				'site_desc'  => get_option( 'oblique_llms_site_desc', get_bloginfo( 'description' ) ),
 				'llms_url'   => Oblique_Llms_Endpoint::oblique_url(),
@@ -170,7 +176,27 @@ class Oblique_Llms_Admin {
 		$oblique_generator = new Oblique_Llms_Generator();
 		$oblique_generator->oblique_clear_cache();
 
-		wp_send_json_success( __( 'Saved.', 'oblique-llms-builder' ) );
+		wp_send_json_success( array( 'hidden' => self::oblique_hidden_urls( $oblique_clean ) ) );
+	}
+
+	/**
+	 * Saved links that are left out of the served file because the page they point
+	 * to is not public (private, protected, unpublished, noindex or hidden).
+	 *
+	 * @param array $oblique_sections Sections as saved.
+	 * @return string[] URLs.
+	 */
+	private static function oblique_hidden_urls( $oblique_sections ) {
+		$oblique_hidden = array();
+		foreach ( $oblique_sections as $oblique_section ) {
+			foreach ( ( isset( $oblique_section['items'] ) && is_array( $oblique_section['items'] ) ) ? $oblique_section['items'] : array() as $oblique_item ) {
+				$oblique_url = isset( $oblique_item['url'] ) ? esc_url_raw( $oblique_item['url'] ) : '';
+				if ( '' !== $oblique_url && ! in_array( $oblique_url, $oblique_hidden, true ) && Oblique_Llms_Autogen::oblique_is_hidden_url( $oblique_url ) ) {
+					$oblique_hidden[] = $oblique_url;
+				}
+			}
+		}
+		return $oblique_hidden;
 	}
 
 	/**
