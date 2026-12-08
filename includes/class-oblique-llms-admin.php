@@ -76,7 +76,7 @@ class Oblique_Llms_Admin {
 			'oblique-llms-sortable',
 			OBLIQUE_LLMS_URL . 'assets/js/sortable.min.js',
 			array(),
-			'1.15.0',
+			'1.15.7',
 			true
 		);
 

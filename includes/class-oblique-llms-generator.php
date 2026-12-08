@@ -199,7 +199,9 @@ class Oblique_Llms_Generator {
 	 * A post's body as readable plain text with paragraph breaks kept.
 	 *
 	 * Shortcodes are removed rather than run (no side effects while serving a
-	 * text file); block markup and HTML are stripped.
+	 * text file), together with any text they enclose. Only core blocks are kept:
+	 * third-party blocks are left out with their contents, because membership
+	 * plugins use blocks to hide parts of a public page. HTML is stripped.
 	 *
 	 * @param WP_Post|null $oblique_post The post.
 	 * @return string
@@ -208,7 +210,7 @@ class Oblique_Llms_Generator {
 		if ( ! $oblique_post instanceof WP_Post ) {
 			return '';
 		}
-		$oblique_html = strip_shortcodes( $oblique_post->post_content );
+		$oblique_html = strip_shortcodes( self::oblique_core_markup( $oblique_post->post_content ) );
 		$oblique_html = preg_replace( '#<(br|hr)\s*/?>#i', "\n", $oblique_html );
 		$oblique_html = preg_replace( '#<li[^>]*>#i', "\n- ", $oblique_html );
 		$oblique_html = preg_replace( '#</li>#i', '', $oblique_html );
@@ -222,6 +224,51 @@ class Oblique_Llms_Generator {
 			$oblique_text = rtrim( mb_substr( $oblique_text, 0, self::OBLIQUE_FULL_MAX_CHARS ) ) . '…';
 		}
 		return $oblique_text;
+	}
+
+	/**
+	 * Post content with only core blocks kept (and classic, non-block content).
+	 *
+	 * @param string $oblique_content Post content.
+	 * @return string
+	 */
+	private static function oblique_core_markup( $oblique_content ) {
+		if ( ! has_blocks( $oblique_content ) ) {
+			return $oblique_content;
+		}
+		return self::oblique_core_blocks_html( parse_blocks( $oblique_content ) );
+	}
+
+	/**
+	 * Rebuild block HTML, skipping every block outside the core/ namespace and
+	 * passing nested blocks through the same filter.
+	 *
+	 * @param array $oblique_blocks Parsed blocks.
+	 * @return string
+	 */
+	private static function oblique_core_blocks_html( $oblique_blocks ) {
+		$oblique_html = '';
+		foreach ( $oblique_blocks as $oblique_block ) {
+			$oblique_name = $oblique_block['blockName'];
+			if ( null === $oblique_name ) {
+				// Classic HTML between blocks.
+				$oblique_html .= $oblique_block['innerHTML'];
+				continue;
+			}
+			if ( 0 !== strpos( $oblique_name, 'core/' ) ) {
+				continue;
+			}
+			$oblique_index = 0;
+			foreach ( $oblique_block['innerContent'] as $oblique_chunk ) {
+				if ( is_string( $oblique_chunk ) ) {
+					$oblique_html .= $oblique_chunk;
+				} elseif ( isset( $oblique_block['innerBlocks'][ $oblique_index ] ) ) {
+					$oblique_html .= self::oblique_core_blocks_html( array( $oblique_block['innerBlocks'][ $oblique_index ] ) );
+					++$oblique_index;
+				}
+			}
+		}
+		return $oblique_html;
 	}
 
 	/**

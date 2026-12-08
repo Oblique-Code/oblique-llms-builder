@@ -154,23 +154,33 @@ class Oblique_Llms_Autogen {
 	}
 
 	/**
-	 * Whether a published post's content is restricted to members, so its full
-	 * text must not go into llms-full.txt. The link itself stays in llms.txt,
-	 * like the public teaser a membership site shows.
+	 * Whether a published post's content is restricted to members, so its text
+	 * must not go into llms-full.txt or become a link summary. The link itself
+	 * stays in llms.txt, like the public teaser a membership site shows.
 	 *
-	 * Checked as a logged-out visitor (the files are built that way) for
-	 * MemberPress, Paid Memberships Pro, WooCommerce Memberships and Restrict
-	 * Content Pro.
+	 * Always checked as a logged-out visitor, whoever is signed in: Auto Generate
+	 * runs for an admin, who can see members-only pages, and some membership
+	 * plugins decide access per user. Checks MemberPress, Paid Memberships Pro,
+	 * WooCommerce Memberships and Restrict Content (Pro).
 	 *
 	 * @param WP_Post $oblique_post The post.
 	 * @return bool
 	 */
 	public static function oblique_is_restricted_post( $oblique_post ) {
-		$oblique_id         = (int) $oblique_post->ID;
+		$oblique_id   = (int) $oblique_post->ID;
+		$oblique_user = get_current_user_id();
+		if ( $oblique_user ) {
+			wp_set_current_user( 0 );
+		}
+
 		$oblique_restricted = ( class_exists( 'MeprRule' ) && method_exists( 'MeprRule', 'is_locked' ) && MeprRule::is_locked( $oblique_post ) )
 			|| ( function_exists( 'pmpro_has_membership_access' ) && ! pmpro_has_membership_access( $oblique_id ) )
 			|| ( function_exists( 'wc_memberships_is_post_content_restricted' ) && wc_memberships_is_post_content_restricted( $oblique_id ) )
 			|| ( function_exists( 'rcp_is_restricted_content' ) && rcp_is_restricted_content( $oblique_id ) );
+
+		if ( $oblique_user ) {
+			wp_set_current_user( $oblique_user );
+		}
 
 		/**
 		 * Filters whether a post's full text is left out of llms-full.txt because
@@ -439,7 +449,8 @@ class Oblique_Llms_Autogen {
 				'id'      => 'item_' . $oblique_post->ID,
 				'url'     => get_permalink( $oblique_post->ID ),
 				'label'   => self::oblique_plain( $oblique_post->post_title ),
-				'summary' => self::oblique_plain( $this->oblique_get_excerpt( $oblique_post ) ),
+				// Members-only pages are listed, but their text never becomes the summary.
+				'summary' => self::oblique_is_restricted_post( $oblique_post ) ? '' : self::oblique_plain( $this->oblique_get_excerpt( $oblique_post ) ),
 			);
 		}
 

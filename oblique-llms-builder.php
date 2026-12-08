@@ -3,7 +3,7 @@
  * Plugin Name:       Oblique LLMs.txt Builder
  * Plugin URI:        https://github.com/Oblique-Code/oblique-llms-builder
  * Description:       Create and manage your llms.txt visually: drag-and-drop sections, auto-generate from your content, import your sitemap, and serve /llms.txt to AI assistants and AI search engines.
- * Version:           1.0.0
+ * Version:           1.0.1
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Oblique Code
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'OBLIQUE_LLMS_VERSION', '1.0.0' );
+define( 'OBLIQUE_LLMS_VERSION', '1.0.1' );
 define( 'OBLIQUE_LLMS_PATH', plugin_dir_path( __FILE__ ) );
 define( 'OBLIQUE_LLMS_URL', plugin_dir_url( __FILE__ ) );
 define( 'OBLIQUE_LLMS_BASENAME', plugin_basename( __FILE__ ) );

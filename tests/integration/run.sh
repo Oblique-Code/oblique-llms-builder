@@ -60,6 +60,16 @@ echo
 echo "== HTTP"
 bash "$PLUGIN_DIR/tests/integration/test-http.sh" "$WP_DIR" "$BASE" || STATUS=1
 
+# Membership plugins from WordPress.org, tested with their own restriction
+# settings. Set OLLMS_SKIP_MEMBERSHIP=1 to skip (for example, offline).
+if [ "${OLLMS_SKIP_MEMBERSHIP:-0}" != 1 ]; then
+	echo
+	echo "== Membership plugins"
+	wp plugin install restrict-content --activate --path="$WP_DIR" --quiet || STATUS=1
+	wp option update oblique_llms_full_enabled 1 --path="$WP_DIR" --quiet
+	wp eval-file "$PLUGIN_DIR/tests/integration/test-membership.php" --path="$WP_DIR" || STATUS=1
+fi
+
 if grep -qiE "PHP (Warning|Notice|Deprecated|Fatal)" "$WORK/server.log"; then
 	echo
 	echo "PHP warnings while serving requests:"
