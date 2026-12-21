@@ -1,33 +1,23 @@
-<div align="center">
+<img src=".wordpress-org/icon-256x256.png" width="96" /># Oblique LLMs.txt Builder
 
-<img src=".wordpress-org/icon-256x256.png" width="96" height="96" alt="">
+**Create your site's** `llms.txt` **visually in WordPress, and serve it at** `/llms.txt` **for AI assistants and AI search.**
 
-# Oblique LLMs.txt Builder
+![License: GPL v2+](https://img.shields.io/badge/license-GPL--2.0--or--later-111?style=flat-square)![WordPress 5.8+](https://img.shields.io/badge/WordPress-5.8%2B-6d48cb?style=flat-square)
 
-**Create your site's `llms.txt` visually in WordPress, and serve it at `/llms.txt` for AI assistants and AI search.**
-
-[![License: GPL v2+](https://img.shields.io/badge/license-GPL--2.0--or--later-111?style=flat-square)](https://www.gnu.org/licenses/gpl-2.0.html)
-![WordPress 5.8+](https://img.shields.io/badge/WordPress-5.8%2B-6d48cb?style=flat-square)
 ![PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-6d48cb?style=flat-square)
-[![Made by Oblique Code](https://img.shields.io/badge/made%20by-Oblique%20Code-111?style=flat-square)](https://obliquecode.com)
-[![CI](https://github.com/Oblique-Code/oblique-llms-builder/actions/workflows/ci.yml/badge.svg)](https://github.com/Oblique-Code/oblique-llms-builder/actions/workflows/ci.yml)
 
-![Oblique LLMs.txt Builder banner](.wordpress-org/banner-1544x500.png)
+![Made by Oblique Code](https://img.shields.io/badge/made%20by-Oblique%20Code-111?style=flat-square)![CI](https://github.com/Oblique-Code/oblique-llms-builder/actions/workflows/ci.yml/badge.svg)![Oblique LLMs.txt Builder banner](.wordpress-org/banner-1544x500.png)## What it does
 
-</div>
-
-## What it does
-
-[`llms.txt`](https://llmstxt.org/) is a proposed standard: a short Markdown file at the root of a site that tells large language models what the site is about and which pages matter most. This plugin builds and serves that file from inside WordPress.
+`llms.txt` is a proposed standard: a short Markdown file at the root of a site that tells large language models what the site is about and which pages matter most. This plugin builds and serves that file from inside WordPress.
 
 - **Visual builder** with a **live preview** that matches the served file exactly, drag-and-drop and keyboard reordering, unsaved-changes tracking and undo.
 - **High / Medium / Low priorities.** High-priority sections are listed first.
 - **Auto Generate** sections from public content types, taxonomies, monthly archives and author pages. Pick pages one by one and see the result before adding it.
 - **Sitemap import** from your own XML sitemap or sitemap index (up to 50 URLs).
-- **Served at `/llms.txt`** through rewrite rules, with caching that clears whenever you save or content changes. Plain-permalink sites are served at `/?oblique_llms=1`.
-- **Optional `/llms-full.txt`** with the full text of every linked page.
+- **Served at** `/llms.txt` through rewrite rules, with caching that clears whenever you save or content changes. Plain-permalink sites are served at `/?oblique_llms=1`.
+- **Optional** `/llms-full.txt` with the full text of every linked page.
 - **Only public pages, ever.** Every saved link is checked when the file is built: private, password-protected, draft, scheduled, trashed, `noindex` (Yoast SEO, Rank Math, All in One SEO, SEOPress, The SEO Framework) and hidden WooCommerce products are left out, even if they were public when added. Files are built as a logged-out visitor.
-- **Members-only text stays private:** `llms-full.txt` never includes content restricted by MemberPress, Paid Memberships Pro, WooCommerce Memberships or Restrict Content Pro.
+- **Members-only text kept out:** members-only pages are listed without their text in `llms-full.txt` or a generated summary. Restrict Content (Pro) is covered by the integration tests; Paid Memberships Pro, MemberPress and WooCommerce Memberships are detected through their own access checks. `llms-full.txt` keeps core blocks only, so text in membership blocks and shortcodes is left out.
 - **Private:** no external services, no tracking. Clean uninstall, multisite included.
 
 ### Filters
@@ -39,7 +29,7 @@
 
 | Builder | Auto Generate | The served file |
 | --- | --- | --- |
-| ![Builder](.wordpress-org/screenshot-1.png) | ![Auto Generate](.wordpress-org/screenshot-2.png) | ![llms.txt](.wordpress-org/screenshot-3.png) |
+|  |  |  |
 
 ## Install
 
@@ -82,7 +72,7 @@ includes/
   class-oblique-llms-importer.php   Sitemap import (same domain, wp_safe_remote_get, safe XML)
   class-oblique-llms-sanitizer.php  Sanitizes saved sections
 views/admin-page.php            Builder screen markup
-assets/                         Admin JS (wp.i18n), CSS, plugin icon, bundled SortableJS 1.15.0 (MIT)
+assets/                         Admin JS (wp.i18n), CSS, plugin icon, bundled SortableJS 1.15.7 (MIT)
 languages/                      Translation template (.pot)
 uninstall.php                   Removes all options, on every site of a network
 tests/integration/               Integration tests against a real WordPress (not shipped)
