@@ -1,12 +1,7 @@
 name: Deploy to WordPress.org
 
-# Publishing a GitHub Release (tag vX.Y.Z) deploys that version to the
-# WordPress.org SVN repo: trunk/, tags/X.Y.Z/ and assets/ (from .wordpress-org/).
-# Only what .distignore allows is shipped: docs/, tests/, bin/ and .github/ stay out.
-# The SVN repo exists only after WordPress.org approves the plugin, and needs the
-# SVN_USERNAME and SVN_PASSWORD repository secrets.
-# Run it manually from the Actions tab for a dry run (no SVN commit).
-
+# Publish a GitHub Release (vX.Y.Z) to deploy trunk/, tags/X.Y.Z/ and assets/.
+# Manual runs default to a dry run, which skips the SVN commit.
 on:
   release:
     types: [published]
@@ -18,45 +13,47 @@ on:
         default: true
 
 permissions:
-  contents: write # to attach the zip to the GitHub release
+  contents: write # Attach the ZIP to the GitHub release.
 
 concurrency:
-  group: wporg-deploy
+  group: wordpress-org-deploy
   cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Deploy to WordPress.org
+    name: Deploy Oblique LLMS Builder
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Check version (tag = plugin Version = readme Stable tag)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          HEADER=$(sed -n 's/^ \* Version: *//p' oblique-llms-builder.php)
-          STABLE=$(sed -n 's/^Stable tag: *//p' readme.txt)
+          HEADER=$(sed -n 's/^ \* Version:[[:space:]]*//p' oblique-llms-builder.php | tr -d '[:space:]')
+          STABLE=$(sed -n 's/^Stable tag:[[:space:]]*//p' readme.txt | tr -d '[:space:]')
           echo "Plugin Version: $HEADER | readme Stable tag: $STABLE"
-          if [ "$HEADER" != "$STABLE" ]; then
-            echo "::error::Plugin Version ($HEADER) and readme Stable tag ($STABLE) differ. Update both before releasing."
+          if [ -z "$HEADER" ] || [ -z "$STABLE" ] || [ "$HEADER" != "$STABLE" ]; then
+            echo "::error::Plugin Version and readme Stable tag must be nonempty and match."
             exit 1
           fi
-          if [ "${{ github.event_name }}" = "release" ]; then
-            TAG="${{ github.event.release.tag_name }}"
-            TAG="${TAG#v}"
-            if [ "$TAG" != "$HEADER" ]; then
-              echo "::error::Release tag ($TAG) does not match plugin Version ($HEADER)."
+          if [ "$EVENT_NAME" = "release" ]; then
+            if [ "$RELEASE_TAG" != "v$HEADER" ]; then
+              echo "::error::Release tag ($RELEASE_TAG) must match v$HEADER."
               exit 1
             fi
           fi
           echo "VERSION=$HEADER" >> "$GITHUB_ENV"
 
-      # Ubuntu 24.04 runners no longer ship Subversion.
-      - name: Install Subversion
+      - name: Install SVN
         run: sudo apt-get update && sudo apt-get install -y subversion
 
-      - name: Deploy
+      - name: Deploy to WordPress.org
         id: deploy
-        uses: 10up/action-wordpress-plugin-deploy@stable
+        uses: 10up/action-wordpress-plugin-deploy@2.3.0
         with:
           generate-zip: true
           dry-run: ${{ github.event_name != 'release' && inputs.dry-run }}
@@ -64,10 +61,12 @@ jobs:
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
           SLUG: oblique-llms-builder
-          # VERSION comes from the check step above; .distignore decides what ships.
+          # VERSION comes from the check step; .distignore decides what ships.
 
-      - name: Attach zip to the GitHub release
+      - name: Attach ZIP to the GitHub release
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" "${{ steps.deploy.outputs.zip-path }}" --clobber
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          ZIP_PATH: ${{ steps.deploy.outputs.zip-path }}
+        run: gh release upload "$RELEASE_TAG" "$ZIP_PATH" --clobber
