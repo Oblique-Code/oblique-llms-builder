@@ -57,6 +57,9 @@ echo
 echo "== Visibility, caching, Auto Generate, input cleaning"
 wp eval-file "$PLUGIN_DIR/tests/integration/test-visibility.php" --path="$WP_DIR" || STATUS=1
 echo
+echo "== Privacy after updates, resets, deletions and restrictions"
+wp eval-file "$PLUGIN_DIR/tests/integration/test-privacy.php" --path="$WP_DIR" || STATUS=1
+echo
 echo "== HTTP"
 bash "$PLUGIN_DIR/tests/integration/test-http.sh" "$WP_DIR" "$BASE" || STATUS=1
 

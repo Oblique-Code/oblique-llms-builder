@@ -274,7 +274,7 @@ class Oblique_Llms_Admin {
 		}
 
 		delete_option( 'oblique_llms_sections' );
-		delete_option( 'oblique_llms_cache' );
+		( new Oblique_Llms_Generator() )->oblique_clear_cache();
 
 		wp_send_json_success( __( 'Reset complete.', 'oblique-llms-builder' ) );
 	}

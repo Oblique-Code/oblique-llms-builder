@@ -15,6 +15,31 @@ defined( 'ABSPATH' ) || exit;
 class Oblique_Llms_Generator {
 
 	/**
+	 * A cached file is served only while its marker exists. Markers expire after an
+	 * hour, because membership plugins can change who may read a page without
+	 * touching the page itself. Files cached by an older version have no marker, so
+	 * an update rebuilds them.
+	 *
+	 * @param string $oblique_option Cache option name.
+	 * @return string Cached file, or '' when it must be rebuilt.
+	 */
+	private static function oblique_cached( $oblique_option ) {
+		return get_transient( $oblique_option . '_fresh' ) ? (string) get_option( $oblique_option, '' ) : '';
+	}
+
+	/**
+	 * Cache a built file.
+	 *
+	 * @param string $oblique_option Cache option name.
+	 * @param string $oblique_output Built file.
+	 * @return void
+	 */
+	private static function oblique_store( $oblique_option, $oblique_output ) {
+		update_option( $oblique_option, $oblique_output, false );
+		set_transient( $oblique_option . '_fresh', 1, HOUR_IN_SECONDS );
+	}
+
+	/**
 	 * Build the llms.txt markdown output.
 	 *
 	 * @return string Generated markdown.
@@ -22,7 +47,7 @@ class Oblique_Llms_Generator {
 	public function oblique_build() {
 
 		// Check cache first.
-		$oblique_cached = get_option( 'oblique_llms_cache', '' );
+		$oblique_cached = self::oblique_cached( 'oblique_llms_cache' );
 		if ( ! empty( $oblique_cached ) ) {
 			return $oblique_cached;
 		}
@@ -73,12 +98,13 @@ class Oblique_Llms_Generator {
 					$oblique_url = esc_url_raw( isset( $oblique_item['url'] ) ? $oblique_item['url'] : '' );
 					// Pages that are private, protected, unpublished or noindex now are
 					// left out, whatever their status was when the link was saved.
-					if ( '' === $oblique_url || Oblique_Llms_Autogen::oblique_is_hidden_url( $oblique_url ) ) {
+					$oblique_post = '' !== $oblique_url ? Oblique_Llms_Autogen::oblique_url_post( $oblique_url ) : null;
+					if ( '' === $oblique_url || ( $oblique_post && Oblique_Llms_Autogen::oblique_is_excluded_post( $oblique_post ) ) ) {
 						continue;
 					}
 					$oblique_label   = self::oblique_link_text( isset( $oblique_item['label'] ) && '' !== $oblique_item['label'] ? $oblique_item['label'] : $oblique_url );
 					$oblique_url     = str_replace( array( ' ', '(', ')' ), array( '%20', '%28', '%29' ), $oblique_url );
-					$oblique_summary = self::oblique_line( isset( $oblique_item['summary'] ) ? $oblique_item['summary'] : '' );
+					$oblique_summary = self::oblique_summary( $oblique_item, $oblique_post );
 
 					if ( ! empty( $oblique_summary ) ) {
 						$oblique_output .= '- [' . $oblique_label . '](' . $oblique_url . '): ' . $oblique_summary . "\n";
@@ -92,7 +118,7 @@ class Oblique_Llms_Generator {
 		}
 
 		// Cache the output.
-		update_option( 'oblique_llms_cache', $oblique_output, false );
+		self::oblique_store( 'oblique_llms_cache', $oblique_output );
 
 		return $oblique_output;
 	}
@@ -111,7 +137,7 @@ class Oblique_Llms_Generator {
 	 * @return string Generated markdown.
 	 */
 	public function oblique_build_full() {
-		$oblique_cached = get_option( 'oblique_llms_full_cache', '' );
+		$oblique_cached = self::oblique_cached( 'oblique_llms_full_cache' );
 		if ( ! empty( $oblique_cached ) ) {
 			return $oblique_cached;
 		}
@@ -154,7 +180,7 @@ class Oblique_Llms_Generator {
 				}
 				$oblique_post_id = $oblique_post ? (int) $oblique_post->ID : 0;
 				if ( ! $oblique_post_id || isset( $oblique_seen[ $oblique_post_id ] ) ) {
-					$oblique_summary = self::oblique_line( isset( $oblique_item['summary'] ) ? $oblique_item['summary'] : '' );
+					$oblique_summary = self::oblique_summary( $oblique_item, $oblique_post );
 					$oblique_output .= '- ' . $oblique_link . ( '' !== $oblique_summary ? ': ' . $oblique_summary : '' ) . "\n\n";
 					continue;
 				}
@@ -163,12 +189,12 @@ class Oblique_Llms_Generator {
 				$oblique_output .= '### ' . $oblique_link . "\n\n";
 				// Members-only content: the link and summary, never the body.
 				$oblique_body    = Oblique_Llms_Autogen::oblique_is_restricted_post( $oblique_post ) ? '' : self::oblique_post_text( $oblique_post );
-				$oblique_output .= ( '' !== $oblique_body ? $oblique_body : self::oblique_line( isset( $oblique_item['summary'] ) ? $oblique_item['summary'] : '' ) ) . "\n\n";
+				$oblique_output .= ( '' !== $oblique_body ? $oblique_body : self::oblique_summary( $oblique_item, $oblique_post ) ) . "\n\n";
 			}
 		}
 
 		$oblique_output = rtrim( $oblique_output ) . "\n";
-		update_option( 'oblique_llms_full_cache', $oblique_output, false );
+		self::oblique_store( 'oblique_llms_full_cache', $oblique_output );
 
 		return $oblique_output;
 	}
@@ -227,6 +253,38 @@ class Oblique_Llms_Generator {
 	}
 
 	/**
+	 * A link's summary. On a members-only page, a summary copied from the page's
+	 * own text is left out: version 1.0.0 saved those, and a page can become
+	 * members-only after its summary was generated. Hand-written ones are kept.
+	 *
+	 * @param array        $oblique_item Saved link.
+	 * @param WP_Post|null $oblique_post The post it points to, if any.
+	 * @return string One line of text.
+	 */
+	private static function oblique_summary( $oblique_item, $oblique_post ) {
+		$oblique_summary = self::oblique_line( isset( $oblique_item['summary'] ) ? $oblique_item['summary'] : '' );
+		if ( '' === $oblique_summary || ! $oblique_post || ! Oblique_Llms_Autogen::oblique_is_restricted_post( $oblique_post ) ) {
+			return $oblique_summary;
+		}
+		$oblique_needle = self::oblique_letters( $oblique_summary );
+		$oblique_copied = '' !== $oblique_needle && (
+			false !== strpos( self::oblique_letters( self::oblique_post_text( $oblique_post ) ), $oblique_needle )
+			|| self::oblique_letters( Oblique_Llms_Autogen::oblique_text_summary( $oblique_post->post_content ) ) === $oblique_needle
+		);
+		return $oblique_copied ? '' : $oblique_summary;
+	}
+
+	/**
+	 * Letters and digits only, to compare texts whatever their spacing and punctuation.
+	 *
+	 * @param string $oblique_text Text.
+	 * @return string
+	 */
+	private static function oblique_letters( $oblique_text ) {
+		return (string) preg_replace( '/[^\p{L}\p{N}]+/u', '', self::oblique_line( $oblique_text ) );
+	}
+
+	/**
 	 * Post content with only core blocks kept (and classic, non-block content).
 	 *
 	 * @param string $oblique_content Post content.
@@ -256,6 +314,10 @@ class Oblique_Llms_Generator {
 				continue;
 			}
 			if ( 0 !== strpos( $oblique_name, 'core/' ) ) {
+				continue;
+			}
+			// Hidden in the editor (WordPress 6.9+): visitors never see it.
+			if ( isset( $oblique_block['attrs']['metadata']['blockVisibility'] ) && false === $oblique_block['attrs']['metadata']['blockVisibility'] ) {
 				continue;
 			}
 			$oblique_index = 0;
@@ -353,6 +415,8 @@ class Oblique_Llms_Generator {
 		}
 	}
 }
+
+add_action( 'before_delete_post', array( 'Oblique_Llms_Autogen', 'oblique_forget_post' ) );
 
 foreach ( array( 'blogname', 'blogdescription', 'home', 'siteurl', 'permalink_structure' ) as $oblique_llms_watched_option ) {
 	add_action( 'update_option_' . $oblique_llms_watched_option, array( 'Oblique_Llms_Generator', 'oblique_clear_cache_on_settings_change' ) );

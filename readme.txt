@@ -74,6 +74,8 @@ That matters most for membership and course sites, stores with hidden products, 
 
 When a membership plugin restricts a page, Oblique LLMs.txt Builder keeps the link in `llms.txt` (like the public teaser your site shows) but leaves out the page's text: it is not included in `llms-full.txt` and is not used as the link's summary when you Auto Generate. Restrictions are always checked as a logged-out visitor.
 
+If a saved summary was copied from a page that is now members-only, it is left out of both files, although you still see it in the builder. Summaries you wrote yourself are kept, so don't put members-only details in them.
+
 * **Restrict Content and Restrict Content Pro:** tested automatically on every change to this plugin, using Restrict Content's own "paid content" and role restrictions.
 * **Paid Memberships Pro, MemberPress and WooCommerce Memberships:** detected through each plugin's own access-check function. They are not yet covered by our automated tests, so check `/llms-full.txt` on your site after enabling it.
 
@@ -201,6 +203,11 @@ Yes, please! Report bugs and send pull requests on [GitHub](https://github.com/O
 = 1.0.1 =
 * Members-only pages no longer get a generated summary from their text, even when an admin runs Auto Generate.
 * llms-full.txt leaves out text inside third-party blocks (such as membership blocks) and keeps core blocks.
+* Summaries that 1.0.0 copied from members-only pages are left out of both files. Summaries you wrote yourself are kept.
+* Files cached by an older version are rebuilt after the update, and at least once an hour, so changes in a membership plugin's settings are picked up.
+* "Remove all sections" now empties llms-full.txt too.
+* Links to a page you delete for good are removed, so a trashed page is not listed again when the trash is emptied.
+* Private pages are also left out when they have a custom status or were saved with the www address, and blocks hidden in the editor stay out of llms-full.txt.
 * Updated SortableJS to 1.15.7.
 * Readme: clearer example output and a Membership plugins section.
 
@@ -223,7 +230,7 @@ Yes, please! Report bugs and send pull requests on [GitHub](https://github.com/O
 == Upgrade Notice ==
 
 = 1.0.1 =
-Keeps members-only text out of generated summaries and llms-full.txt blocks, and updates SortableJS.
+Privacy fixes: keeps members-only and deleted pages' text out of llms.txt and llms-full.txt. Update recommended if you use a membership plugin.
 
 = 1.0.0 =
 Initial release.

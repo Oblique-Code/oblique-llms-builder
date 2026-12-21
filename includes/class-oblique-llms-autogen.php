@@ -76,9 +76,8 @@ class Oblique_Llms_Autogen {
 	 * @return WP_Post|null
 	 */
 	public static function oblique_url_post( $oblique_url ) {
-		$oblique_url  = (string) $oblique_url;
-		$oblique_host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
-		if ( strtolower( (string) wp_parse_url( $oblique_url, PHP_URL_HOST ) ) !== $oblique_host ) {
+		$oblique_url = (string) $oblique_url;
+		if ( self::oblique_host( $oblique_url ) !== self::oblique_host( home_url() ) ) {
 			return null;
 		}
 
@@ -88,12 +87,9 @@ class Oblique_Llms_Autogen {
 		}
 
 		// Plain links (?p=, ?page_id=), which non-public posts also use.
-		parse_str( (string) wp_parse_url( $oblique_url, PHP_URL_QUERY ), $oblique_query );
-		foreach ( array( 'p', 'page_id', 'attachment_id' ) as $oblique_key ) {
-			if ( ! empty( $oblique_query[ $oblique_key ] ) && is_scalar( $oblique_query[ $oblique_key ] ) ) {
-				$oblique_post = get_post( absint( $oblique_query[ $oblique_key ] ) );
-				return $oblique_post ? $oblique_post : null;
-			}
+		$oblique_id = self::oblique_query_id( $oblique_url );
+		if ( $oblique_id ) {
+			return get_post( $oblique_id );
 		}
 
 		$oblique_path = trim( (string) wp_parse_url( $oblique_url, PHP_URL_PATH ), '/' );
@@ -109,17 +105,15 @@ class Oblique_Llms_Autogen {
 		$oblique_candidates = get_posts(
 			array(
 				'post_type'     => array_values( get_post_types( array( 'public' => true ) ) ),
-				'post_status'   => array( 'private', 'draft', 'pending', 'future', 'trash' ),
+				// Every other status, including ones added by plugins (such as "archived").
+				'post_status'   => array_values( array_diff( get_post_stati(), array( 'publish', 'inherit', 'auto-draft' ) ) ),
 				'post_name__in' => array( $oblique_slug, $oblique_slug . '__trashed' ),
 				'numberposts'   => 10,
 			)
 		);
 		foreach ( $oblique_candidates as $oblique_candidate ) {
 			// The address it would have if it were published.
-			$oblique_public              = clone $oblique_candidate;
-			$oblique_public->post_status = 'publish';
-			$oblique_public->post_name   = preg_replace( '/__trashed$/', '', $oblique_candidate->post_name );
-			if ( self::oblique_same_url( get_permalink( $oblique_public ), $oblique_url ) ) {
+			if ( self::oblique_same_url( self::oblique_public_permalink( $oblique_candidate ), $oblique_url ) ) {
 				return $oblique_candidate;
 			}
 		}
@@ -140,6 +134,101 @@ class Oblique_Llms_Autogen {
 	}
 
 	/**
+	 * The address a post has, or would have, while published.
+	 *
+	 * @param WP_Post $oblique_post The post.
+	 * @return string
+	 */
+	private static function oblique_public_permalink( $oblique_post ) {
+		$oblique_public              = clone $oblique_post;
+		$oblique_public->post_status = 'publish';
+		$oblique_public->post_name   = preg_replace( '/__trashed$/', '', $oblique_post->post_name );
+		return (string) get_permalink( $oblique_public );
+	}
+
+	/**
+	 * A post is about to be deleted for good: remove its saved links. Afterwards
+	 * nothing would show that they pointed to a page that was not public, so a
+	 * trashed page would be listed again once the trash is emptied.
+	 *
+	 * @param int $oblique_post_id Post ID.
+	 * @return void
+	 */
+	public static function oblique_forget_post( $oblique_post_id ) {
+		$oblique_post = get_post( $oblique_post_id );
+		if ( ! $oblique_post || ! is_post_type_viewable( $oblique_post->post_type ) ) {
+			return;
+		}
+		$oblique_sections = json_decode( get_option( 'oblique_llms_sections', '[]' ), true );
+		if ( ! is_array( $oblique_sections ) ) {
+			return;
+		}
+
+		// The path identifies the post only if it is its own: not with plain
+		// permalinks, for the front page, for a draft without a slug (its address
+		// is the parent or archive page), or when a live page uses the same address.
+		// Otherwise only the ID in a link can identify it.
+		$oblique_permalink = self::oblique_public_permalink( $oblique_post );
+		$oblique_owner     = self::oblique_url_post( $oblique_permalink );
+		$oblique_by_path   = '' !== preg_replace( '/__trashed$/', '', $oblique_post->post_name )
+			&& false === strpos( $oblique_permalink, '?' )
+			&& ! self::oblique_same_url( $oblique_permalink, home_url( '/' ) )
+			&& ( ! $oblique_owner || (int) $oblique_owner->ID === (int) $oblique_post->ID );
+		$oblique_changed   = false;
+
+		foreach ( $oblique_sections as $oblique_key => $oblique_section ) {
+			if ( empty( $oblique_section['items'] ) || ! is_array( $oblique_section['items'] ) ) {
+				continue;
+			}
+			$oblique_kept = array();
+			foreach ( $oblique_section['items'] as $oblique_item ) {
+				$oblique_url = isset( $oblique_item['url'] ) ? (string) $oblique_item['url'] : '';
+				if ( ! ( $oblique_by_path && self::oblique_same_url( $oblique_permalink, $oblique_url ) )
+					&& self::oblique_query_id( $oblique_url ) !== (int) $oblique_post->ID ) {
+					$oblique_kept[] = $oblique_item;
+				}
+			}
+			if ( count( $oblique_kept ) !== count( $oblique_section['items'] ) ) {
+				$oblique_sections[ $oblique_key ]['items'] = $oblique_kept;
+				$oblique_changed                           = true;
+			}
+		}
+
+		if ( $oblique_changed ) {
+			update_option( 'oblique_llms_sections', wp_json_encode( $oblique_sections ), false );
+		}
+	}
+
+	/**
+	 * The post ID in a plain link on this site (?p=, ?page_id=, ?attachment_id=), or 0.
+	 *
+	 * @param string $oblique_url Link.
+	 * @return int
+	 */
+	private static function oblique_query_id( $oblique_url ) {
+		if ( self::oblique_host( $oblique_url ) !== self::oblique_host( home_url() ) ) {
+			return 0;
+		}
+		parse_str( (string) wp_parse_url( $oblique_url, PHP_URL_QUERY ), $oblique_query );
+		foreach ( array( 'p', 'page_id', 'attachment_id' ) as $oblique_key ) {
+			if ( ! empty( $oblique_query[ $oblique_key ] ) && is_scalar( $oblique_query[ $oblique_key ] ) ) {
+				return absint( $oblique_query[ $oblique_key ] );
+			}
+		}
+		return 0;
+	}
+
+	/**
+	 * A URL's host in lower case, without "www.": WordPress treats both as the same site.
+	 *
+	 * @param string $oblique_url URL.
+	 * @return string
+	 */
+	private static function oblique_host( $oblique_url ) {
+		return (string) preg_replace( '/^www\./', '', strtolower( (string) wp_parse_url( $oblique_url, PHP_URL_HOST ) ) );
+	}
+
+	/**
 	 * Compare two URLs by host and path, ignoring scheme, case of the host and a trailing slash.
 	 *
 	 * @param string $oblique_a First URL.
@@ -148,7 +237,7 @@ class Oblique_Llms_Autogen {
 	 */
 	private static function oblique_same_url( $oblique_a, $oblique_b ) {
 		$oblique_norm = static function ( $oblique_url ) {
-			return strtolower( (string) wp_parse_url( $oblique_url, PHP_URL_HOST ) ) . '/' . trim( rawurldecode( (string) wp_parse_url( $oblique_url, PHP_URL_PATH ) ), '/' );
+			return self::oblique_host( $oblique_url ) . '/' . trim( rawurldecode( (string) wp_parse_url( $oblique_url, PHP_URL_PATH ) ), '/' );
 		};
 		return $oblique_norm( $oblique_a ) === $oblique_norm( $oblique_b );
 	}
@@ -625,7 +714,16 @@ class Oblique_Llms_Autogen {
 	 * @return string Trimmed excerpt.
 	 */
 	private function oblique_get_excerpt( $oblique_post ) {
-		$oblique_source = '' !== trim( $oblique_post->post_excerpt ) ? $oblique_post->post_excerpt : $oblique_post->post_content;
+		return self::oblique_text_summary( '' !== trim( $oblique_post->post_excerpt ) ? $oblique_post->post_excerpt : $oblique_post->post_content );
+	}
+
+	/**
+	 * The first 15 words of an excerpt or post content.
+	 *
+	 * @param string $oblique_source Excerpt or post content.
+	 * @return string
+	 */
+	public static function oblique_text_summary( $oblique_source ) {
 		if ( '' === trim( (string) $oblique_source ) ) {
 			return '';
 		}

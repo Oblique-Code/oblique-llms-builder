@@ -22,6 +22,8 @@ function oblique_llms_delete_site_options() {
 	foreach ( array( 'oblique_llms_sections', 'oblique_llms_site_title', 'oblique_llms_site_desc', 'oblique_llms_cache', 'oblique_llms_version', 'oblique_llms_full_enabled', 'oblique_llms_full_cache' ) as $oblique_llms_option ) {
 		delete_option( $oblique_llms_option );
 	}
+	delete_transient( 'oblique_llms_cache_fresh' );
+	delete_transient( 'oblique_llms_full_cache_fresh' );
 }
 
 if ( is_multisite() ) {

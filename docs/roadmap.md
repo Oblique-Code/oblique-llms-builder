@@ -2,11 +2,11 @@
 
 Oblique LLMs.txt Builder is the llms.txt plugin that **never publishes private content** and **shows whether AI actually reads it**. Each release below moves toward that. It's ordered by what unblocks approval first, then by value to the narrow audience in [suggestions.md](suggestions.md): membership, course and shop sites.
 
-Status as of 8 December 2026: 1.0.0 was pended in WordPress.org review. 1.0.1 is built and verified (`build/oblique-llms-builder-1.0.1.zip`) and ready to upload.
+Status as of 21 December 2026: 1.0.0 is live on WordPress.org. 1.0.1 (SortableJS update and privacy fixes) is finished and tested, but not released yet.
 
-**Branch:** all submission work, 1.0.1 included, is on `release/wporg-1.0.0`. The name records the release the branch was opened for; it is kept rather than renamed so links and any open pull request keep working. It is merged into `main` once WordPress.org approves the plugin (see "After approval").
+**Branch:** 1.0.1 is on `release/1.0.1`, which contains everything from `release/wporg-1.0.0` and `main`. Merge it into `main`, then release from there (see "Releasing 1.0.1").
 
-## 1.0.1: review resubmission (now)
+## 1.0.1: SortableJS update and privacy fixes (now)
 
 Goal: clear the review points and make the plugin's difference obvious on its listing page, without claiming more than is tested.
 
@@ -20,7 +20,9 @@ Goal: clear the review points and make the plugin's difference obvious on its li
 
 - [x] Membership integrations tested with the real Restrict Content plugin (automated, in CI). This found and fixed two leaks: Auto Generate used members-only text as summaries, and `llms-full.txt` included text inside membership blocks.
 
-- [x] Privacy filtering and existing functionality tested: 80 integration checks on WordPress 6.4 and 7.1, Plugin Check with low-severity checks, coding standards. Drag-and-drop retested in a browser.
+- [x] Second privacy review: seven more leaks found and fixed, each with a test that failed first (`tests/integration/test-privacy.php`).
+
+- [x] Privacy filtering and existing functionality tested: 106 integration checks on WordPress 6.4 and 7.2, Plugin Check with low-severity checks, coding standards. Drag-and-drop retested in a browser.
 
 - [x] Drag a link into another section once by hand (the automated drag can't trigger it, on 1.15.0 or 1.15.7).
 
@@ -28,7 +30,7 @@ Goal: clear the review points and make the plugin's difference obvious on its li
 
 - [ ] Check the CI runs on the release branch (Actions tab) and fix anything that fails only on GitHub.
 
-- [ ] Upload the zip and reply to the review thread (draft in [suggestions.md](suggestions.md)).
+- [ ] Merge into `main` and publish the GitHub Release.
 
 ### Not yet tested, so not advertised as guaranteed
 
@@ -37,12 +39,12 @@ Goal: clear the review points and make the plugin's difference obvious on its li
 
 Until these are covered, the readme describes them as "detected through each plugin's own access check, not yet covered by automated tests".
 
-## After approval
+## Releasing 1.0.1
 
-WordPress.org creates the SVN repository at `https://plugins.svn.wordpress.org/oblique-llms-builder/` only once the plugin is approved. Then:
+The plugin is approved and its SVN repository is `https://plugins.svn.wordpress.org/oblique-llms-builder/`.
 
-1. Merge `release/wporg-1.0.0` into `main` through a pull request, with CI green.
-2. In the GitHub repository settings, add the `SVN_USERNAME` (your WordPress.org username) and `SVN_PASSWORD` secrets. They are per repository, so AI Crawler Monitor's secrets don't apply here.
+1. Merge `release/1.0.1` into `main` through a pull request, with CI green.
+2. In the GitHub repository settings, check that these secrets exist, and add them if not: the `SVN_USERNAME` (your WordPress.org username) and `SVN_PASSWORD` secrets. They are per repository, so AI Crawler Monitor's secrets don't apply here.
 3. Run **Deploy to WordPress.org** from the Actions tab with "Dry run" ticked, and check the file list it prints: plugin files only, no `docs/`, `tests/`, `bin/` or `.github/`.
 4. Publish a GitHub Release tagged `v1.0.1` from `main`. The deploy workflow checks that the tag, the plugin version and the readme Stable tag match, then commits to SVN `trunk/`, `tags/1.0.1/` and `assets/` (banners, icons and screenshots from `.wordpress-org/`), and attaches the zip to the release.
 
